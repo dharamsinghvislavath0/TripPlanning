@@ -285,7 +285,725 @@ var S=[
 ];
 var REM=[
 ["2026-12-20T06:30:00-07:00","Meet at Balloon Fiesta Park",2],
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Mexico trip tracker</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<meta name="claude:search" content="Shared tracker for a Dec 19-27, 2026 road trip from Wichita to New Mexico. Day-by-day plan, a route map, check-ins and group alerts for friends who join, and nearby food, sights and tips for each stop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* layout: one narrow column, like a road sign stack: status first, then nearby picks, day plan, map, group */
+:root{--bg:#EDF1F3;--card:#FFFFFF;--ink:#13232B;--mut:#52656E;--line:#D3DCE0;--acc:#0B7A85;--onacc:#FFFFFF;--hot:#B8341C;--sun:#E9A21A;--disp:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Barlow",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1A20;--card:#16262E;--ink:#E7EFF2;--mut:#9BB0B9;--line:#294048;--acc:#4CC5CF;--onacc:#0E1A20;--hot:#FF8466;--sun:#F2B63A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1A20;--card:#16262E;--ink:#E7EFF2;--mut:#9BB0B9;--line:#294048;--acc:#4CC5CF;--onacc:#0E1A20;--hot:#FF8466;--sun:#F2B63A;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 72px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a{color:var(--acc)}
+h2{font:700 28px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.02em;margin:0 0 12px;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{padding:28px 0 16px}
+.kick{font:600 14px var(--disp);letter-spacing:.16em;text-transform:uppercase;color:var(--acc)}
+h1{font:700 clamp(46px,13vw,82px)/.9 var(--disp);text-transform:uppercase;margin:6px 0 14px;text-wrap:balance}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:baseline;gap:6px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:14px;color:var(--mut)}
+.chip b{font:700 20px var(--disp);color:var(--ink);font-variant-numeric:tabular-nums}
+.stack{position:sticky;top:0;z-index:5;display:flex;flex-direction:column;gap:8px;padding:8px 0}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:8px;background:var(--sun);color:#1B1400;border:1px solid rgba(0,0,0,.2)}
+.banner.alert{background:var(--hot);color:#fff}
+.banner p{margin:0;flex:1}
+.banner small{display:block;opacity:.85}
+.banner button{border:0;background:rgba(0,0,0,.18);color:inherit;border-radius:6px;padding:4px 12px;min-height:36px;cursor:pointer}
+</style>
+<header>
+  <div class="kick">Dec 19 to 27, 2026 · Wichita and New Mexico</div>
+  <h1>New Mexico trip</h1>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="stack" id="banners" aria-live="polite"></div>
+
+<style>
+section{margin:28px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.now{border-left:6px solid var(--acc)}
+.phase{font:600 14px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.big{display:flex;gap:12px;align-items:center;margin:8px 0 4px}
+.big .nm{font:700 clamp(30px,8vw,44px)/1 var(--disp);text-transform:uppercase;text-wrap:balance}
+.ref{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;border-radius:6px;background:var(--acc);color:var(--onacc);font:700 18px var(--disp);flex:none}
+.sub{color:var(--mut);margin:0 0 12px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:12px 0 4px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--acc);background:var(--acc);color:var(--onacc);font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 8px;max-width:100%}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+</style>
+<section id="now" aria-labelledby="nowh">
+  <h2 id="nowh">Where we are</h2>
+  <div class="card now" id="nowcard"></div>
+</section>
+
+<style>
+.seg{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grp{margin:12px 0 0}
+.grp h3{font:600 14px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
+.rec{padding:8px 0;border-top:1px solid var(--line)}
+.rec b{font-weight:600}
+.rec span{color:var(--mut)}
+.gen{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid var(--line);border-radius:4px;font-size:12px;color:var(--mut);vertical-align:1px}
+.links{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:14px}
+</style>
+<section id="near" aria-labelledby="nearh">
+  <h2 id="nearh">Nearby picks</h2>
+  <div class="seg" id="nearseg"></div>
+  <div class="card" id="nearcard"></div>
+</section>
+
+<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}
+.tabs button{flex:none;min-width:58px;min-height:56px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.tabs b{font:700 24px var(--disp);font-variant-numeric:tabular-nums}
+.tabs small{font-size:12px;color:var(--mut)}
+.tabs button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.tabs button[aria-pressed="true"] small{color:var(--onacc)}
+.dayhead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin-bottom:12px}
+.dayhead strong{font:700 26px var(--disp);text-transform:uppercase}
+.dayhead span{color:var(--mut)}
+.stop{margin-bottom:12px}
+.stop.here{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.sh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sh .nm{font:700 24px/1.05 var(--disp);text-transform:uppercase;flex:1;min-width:160px}
+.when{padding:2px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:14px}
+.meta{color:var(--mut);margin:6px 0 0;font-size:15px}
+.alerts{margin:0 0 12px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.alerts li{padding:2px 10px;border-radius:6px;background:var(--sun);color:#1B1400;font-size:14px}
+details summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600;color:var(--acc)}
+</style>
+<section id="plan" aria-labelledby="planh">
+  <h2 id="planh">Day by day</h2>
+  <div class="tabs" id="tabs"></div>
+  <div id="day"></div>
+</section>
+
+<style>
+.mapbox{padding:8px}
+svg.map{display:block;width:100%;height:auto;max-height:560px}
+.map .nm{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.map .done{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.map .todo{fill:none;stroke:var(--mut);stroke-width:2;stroke-dasharray:3 5;stroke-linecap:round;stroke-linejoin:round}
+.map .dot{fill:var(--card);stroke:var(--mut);stroke-width:2}
+.map .dot.d{fill:var(--acc);stroke:var(--acc)}
+.map text{fill:var(--ink);font:600 11px var(--body)}
+.map .pin{fill:var(--hot);stroke:var(--card);stroke-width:2}
+.map .pulse{fill:none;stroke:var(--hot);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:pl 2s ease-out infinite}
+@keyframes pl{from{transform:scale(1);opacity:.9}to{transform:scale(3.2);opacity:0}}
+</style>
+<section id="mapsec" aria-labelledby="maph">
+  <h2 id="maph">Route map</h2>
+  <div class="card mapbox"><div id="map"></div>
+  <div class="row" id="mapact" style="padding:0 8px 8px"></div>
+  <p class="note" style="padding:0 8px 8px">Schematic outline of New Mexico, not to scale. Solid line is the route driven so far.</p></div>
+</section>
+
+<style>
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.pt{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.ph{display:block;width:100%;aspect-ratio:1;padding:0;border:0;background:var(--line);cursor:zoom-in}
+.pt img,.pt video{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.pc{padding:6px 8px;font-size:13px;color:var(--mut)}
+.pa{display:flex;flex-wrap:wrap;gap:0 12px;padding:0 8px 8px;font-size:14px}
+.pa button,.pa a{background:none;border:0;padding:4px 0;min-height:32px;color:var(--acc);cursor:pointer;font-weight:600;text-decoration:underline;font-size:14px}
+.miss{display:flex;align-items:center;justify-content:center;aspect-ratio:1;padding:8px;text-align:center;font-size:13px;color:var(--mut)}
+#lb{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+#lb[hidden]{display:none}
+#lbi{max-width:100%;max-height:calc(100% - 64px);object-fit:contain}
+</style>
+<section id="photos" aria-labelledby="photoh">
+  <h2 id="photoh">Photo folders</h2>
+  <div class="card"><div class="tabs" id="ptabs"></div><div id="photobox"></div></div>
+  <input type="file" id="pick" accept="image/*,video/mp4,video/webm" multiple hidden aria-label="Choose photos to upload">
+</section>
+<div id="lb" hidden role="dialog" aria-modal="true" aria-label="Photo viewer"><button class="btn alt" id="lbx" style="background:var(--card)">Close</button><img id="lbi" alt=""></div>
+
+<style>
+.two{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:640px){.two{grid-template-columns:1fr 1fr}}
+.mem{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.mem li{padding:2px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.frm{display:flex;gap:8px;flex-wrap:wrap}
+.frm input{flex:1;min-width:160px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.feed{list-style:none;margin:12px 0 0;padding:0}
+.feed li{padding:10px 0;border-top:1px solid var(--line)}
+.feed small{display:block;color:var(--mut)}
+.tag{display:inline-block;margin-right:6px;padding:0 8px;border-radius:4px;font:700 13px var(--disp);letter-spacing:.08em;text-transform:uppercase;background:var(--acc);color:var(--onacc)}
+.tag.a{background:var(--hot);color:#fff}
+</style>
+<section id="group" aria-labelledby="grouph">
+  <h2 id="grouph">Travel group</h2>
+  <div class="two">
+    <div class="card" id="memcard"></div>
+    <div class="card" id="postcard"></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h2 style="font-size:22px;margin-bottom:0">Live feed</h2>
+    <ul class="feed" id="feed"></ul>
+  </div>
+</section>
+
+<style>
+footer{font-size:14px;color:var(--mut)}
+footer ul{padding-left:18px;margin:6px 0}
+</style>
+<footer>
+  <p>Alerts show on this page for friends who have it open. Phone push alerts and live GPS are not available here, so the position comes from check-ins and the plan's dates (Mountain time).</p>
+  <p>Hours, prices and closures were read from the sources below on Dec 15, 2026 and can change. Items marked general are common knowledge, not checked. Confirm before you go.</p>
+  <ul id="srcs"></ul>
+</footer>
+
+<div id="toasts" style="position:fixed;left:16px;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;z-index:9" role="status" aria-live="polite"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+/* Shared backend for copies of this page that run outside claude.ai (for example GitHub Pages).
+   Plain fetch against a Supabase project. No libraries. The passcode is typed by each member and is
+   never part of this file. It is sent as the x-trip-code header and checked by the database. */
+window.TRIP_CFG={url:"https://mltgvhjbayfgadphpcei.supabase.co",key:"sb_publishable_YZYpn5D2RdOcWt--J3KywQ_8JJL5gB0"};
+(function(){
+"use strict";
+var C=window.TRIP_CFG;
+if(window.claude||!C.url||!C.key)return;
+window.__SB=true;
+var BUCKET="trip-media",POLL_MS=5000;
+function ls(k,v){try{if(v===undefined)return window.localStorage.getItem(k);if(v===null)window.localStorage.removeItem(k);else window.localStorage.setItem(k,v);}catch(e){}return null;}
+var code=ls("nm_code")||"",uid=ls("nm_uid");
+if(!uid){uid="u"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);ls("nm_uid",uid);}
+function hdr(extra){var h={apikey:C.key,"x-trip-code":code};if(/^eyJ/.test(C.key))h.Authorization="Bearer "+C.key;if(extra)for(var k in extra)h[k]=extra[k];return h;}
+function rest(path,opt){opt=opt||{};opt.headers=hdr(opt.headers);return fetch(C.url+"/rest/v1/"+path,opt);}
+async function check(){var r=await rest("rpc/trip_ok",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});if(!r.ok)throw new Error("check "+r.status);return (await r.json())===true;}
+
+/* ---------- local copy of the shared documents, filled by polling ---------- */
+var store={},listeners=[],cursor=null,loaded=false,polling=false,timer=null;
+function apply(rows){var ch=false;rows.forEach(function(r){var k=r.coll+"/"+r.id,old=store[k];
+  if(r.deleted){if(old){delete store[k];ch=true;}return;}
+  var s=JSON.stringify(r.data);if(!old||old.s!==s){store[k]={coll:r.coll,id:r.id,data:r.data,s:s};ch=true;}});return ch;}
+function snapColl(l){var rows=Object.keys(store).map(function(k){return store[k];}).filter(function(r){return r.coll===l.coll;});
+  if(l.order){rows.sort(function(a,b){var x=a.data[l.order],y=b.data[l.order];x=x==null?0:x;y=y==null?0:y;return l.dir==="desc"?y-x:x-y;});}
+  if(l.limit)rows=rows.slice(0,l.limit);
+  return{docs:rows.map(function(r){return{id:r.id,data:function(){return JSON.parse(r.s);}};})};}
+function snapDoc(l){var r=store[l.coll+"/"+l.id];return{exists:!!r,data:function(){return r?JSON.parse(r.s):undefined;}};}
+function fire(l){try{l.cb(l.id!=null?snapDoc(l):snapColl(l));}catch(e){}}
+function emit(){listeners.forEach(fire);}
+function listen(l){listeners.push(l);if(loaded)setTimeout(function(){fire(l);},0);return function(){var i=listeners.indexOf(l);if(i>=0)listeners.splice(i,1);};}
+function back2s(ts){var d=Date.parse(String(ts).replace(/(\.\d{3})\d*/,"$1"));return isNaN(d)?null:new Date(d-2000).toISOString();}
+async function fetchRows(after){var out=[],cur=after;
+  for(var pass=0;pass<20;pass++){
+    var q="kv?select=coll,id,data,deleted,updated_at&order=updated_at.asc&limit=1000"+(cur?"&updated_at=gt."+encodeURIComponent(cur):"");
+    var r=await rest(q);if(!r.ok)throw new Error("poll "+r.status);var rows=await r.json();out=out.concat(rows);
+    if(rows.length<1000)break;cur=rows[rows.length-1].updated_at;}
+  return out;}
+async function poll(){if(polling)return;polling=true;
+  try{var rows=await fetchRows(cursor?back2s(cursor):null);if(rows.length)cursor=rows[rows.length-1].updated_at;
+    var ch=apply(rows);if(ch||!loaded){loaded=true;emit();}}
+  catch(e){}
+  polling=false;}
+function start(){if(timer)return;poll();timer=setInterval(function(){if(!document.hidden)poll();},POLL_MS);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)poll();});}
+async function write(c,i,d,del){
+  var r=await rest("kv?on_conflict=coll,id",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({coll:c,id:i,data:d,deleted:!!del})});
+  if(!r.ok)throw new Error("write "+r.status);
+  apply([{coll:c,id:i,data:d,deleted:!!del}]);emit();}
+
+/* ---------- the interfaces the page asks for ---------- */
+var db={
+  doc:function(path){var p=String(path).split("/"),c=p[0],i=p[1];return{
+    set:function(d){return write(c,i,d,false);},
+    delete:function(){return write(c,i,{},true);},
+    onSnapshot:function(cb){return listen({coll:c,id:i,cb:cb});}};},
+  collection:function(c){var q={coll:c},o={
+    orderBy:function(f,d){q.order=f;q.dir=d||"asc";return o;},
+    limit:function(n){q.limit=n;return o;},
+    onSnapshot:function(cb){q.cb=cb;return listen(q);}};return o;}};
+var user={
+  id:function(){return Promise.resolve(uid);},
+  can:function(){return Promise.resolve(true);},
+  profiles:function(ids){var o={};ids.forEach(function(i){var r=store["members/"+i];if(r&&r.data&&r.data.name)o[i]={name:r.data.name};});return Promise.resolve(o);}};
+var EXTS={"image/jpeg":"jpg","image/png":"png","image/gif":"gif","image/webp":"webp","image/heic":"heic","image/heif":"heif","video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};
+function newId(type,name){var m=/\.([A-Za-z0-9]{1,5})$/.exec(name||""),ext=EXTS[type]||(m?m[1].toLowerCase():"bin");
+  return Date.now().toString(36)+Math.random().toString(36).slice(2,9)+"."+ext;}
+function xhrUpload(id,blob,type,onp){return new Promise(function(res,rej){
+  var x=new XMLHttpRequest();x.open("POST",C.url+"/storage/v1/object/"+BUCKET+"/"+encodeURIComponent(id));
+  var h=hdr({"Content-Type":type,"x-upsert":"false"});for(var k in h)x.setRequestHeader(k,h[k]);
+  if(x.upload&&onp)x.upload.onprogress=function(e){if(e.lengthComputable)onp(e.loaded/e.total);};
+  x.onload=function(){if(x.status>=200&&x.status<300)res();else rej(new Error("upload "+x.status+" "+String(x.responseText||"").slice(0,160)));};
+  x.onerror=function(){rej(new Error("network"));};x.ontimeout=function(){rej(new Error("timeout"));};
+  x.send(blob);});}
+var assets={
+  upload:function(blob,opt){opt=opt||{};var type=opt.type||blob.type||"application/octet-stream",id=newId(type,opt.name);
+    return xhrUpload(id,blob,type,opt.onProgress).then(function(){return{id:id,contentType:type,sizeBytes:blob.size};});},
+  delete:function(id){return fetch(C.url+"/storage/v1/object/"+BUCKET+"/"+encodeURIComponent(id),{method:"DELETE",headers:hdr()}).then(function(r){if(!r.ok)throw new Error("delete "+r.status);});},
+  list:function(){return Promise.resolve({usage:{bytes:0,maxBytes:1073741824,files:0,maxFiles:0}});}};
+var dl={save:function(o){var u=URL.createObjectURL(o.data),a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},60000);return Promise.resolve();}};
+var api={db:db,user:user,assets:assets,downloads:dl};
+window.__blob=function(id){return C.url+"/storage/v1/object/public/"+BUCKET+"/"+encodeURIComponent(id);};
+
+/* ---------- passcode and name ---------- */
+function el(t,a,kids){var e=document.createElement(t);for(var x in a||{}){if(x==="text")e.textContent=a[x];else if(x==="style")e.style.cssText=a[x];else if(x.slice(0,2)==="on")e.addEventListener(x.slice(2),a[x]);else e.setAttribute(x,a[x]);}(kids||[]).forEach(function(c){e.append(c);});return e;}
+var IN="width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;margin-top:8px;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px";
+var sheet=null,pill=null,gateRes=null,reload=false;
+function showSheet(){
+  if(pill)pill.hidden=true;
+  if(sheet){sheet.hidden=false;sheet.querySelector("input").focus();return;}
+  var inp=el("input",{id:"nm-code",type:"text",autocomplete:"off",autocapitalize:"none",spellcheck:"false","aria-label":"Trip passcode",placeholder:"Trip passcode",style:IN});
+  var nm=el("input",{id:"nm-name",type:"text",maxlength:"30",autocomplete:"given-name","aria-label":"Your name",placeholder:"Your name",style:IN});
+  var msg=el("p",{role:"alert",style:"margin:8px 0 0;min-height:1.3em;font-size:14px;color:var(--hot)",text:""});
+  nm.value=ls("nm_name")||"";
+  var go=el("button",{type:"submit",class:"btn",text:"Unlock and join"});
+  var later=el("button",{type:"button",class:"btn alt",text:"Not now",onclick:function(){sheet.hidden=true;showPill();reload=true;if(gateRes){gateRes(false);gateRes=null;}}});
+  var form=el("form",{onsubmit:async function(e){e.preventDefault();
+    var c=inp.value.trim(),n=nm.value.trim();
+    if(!c||!n){msg.textContent="Enter the passcode and your name.";return;}
+    go.disabled=true;msg.textContent="Checking…";var prev=code;code=c;
+    try{if(await check()){ls("nm_code",c);ls("nm_name",n);window.__myName=n;sheet.hidden=true;
+        if(reload){location.reload();return;}start();if(gateRes){gateRes(true);gateRes=null;}return;}
+      code=prev;msg.textContent="That passcode is not right.";}
+    catch(err){code=prev;msg.textContent="Could not reach the server. Check your connection and try again.";}
+    go.disabled=false;}},
+    [el("label",{for:"nm-code",style:"font-weight:600",text:"Trip passcode"}),inp,
+     el("label",{for:"nm-name",style:"font-weight:600;display:block;margin-top:10px",text:"Your name (the others will see it)"}),nm,msg,
+     el("div",{style:"display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"},[go,later])]);
+  sheet=el("div",{role:"dialog","aria-label":"Unlock the shared trip features",style:"position:fixed;left:12px;right:12px;bottom:12px;max-width:420px;margin:0 auto;z-index:10;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.35)"},
+    [el("h2",{style:"font-size:20px;margin:0 0 4px",text:"Unlock the shared trip features"}),
+     el("p",{style:"margin:0;font-size:14px;color:var(--mut)",text:"Ask the trip organizer for the passcode. It turns on check-ins, alerts and the shared photo and video folders."}),form]);
+  document.body.append(sheet);inp.focus();}
+function showPill(){if(!pill){pill=el("button",{type:"button",class:"btn",style:"position:fixed;right:12px;bottom:12px;z-index:8;box-shadow:0 4px 18px rgba(0,0,0,.3)",text:"Unlock shared features",onclick:showSheet});document.body.append(pill);}pill.hidden=false;}
+
+var ready=(async function(){
+  var name=ls("nm_name")||"";
+  if(code&&name){
+    try{if(await check()){window.__myName=name;start();return true;}code="";}
+    catch(e){window.__myName=name;start();return true;}}
+  return new Promise(function(res){gateRes=res;showSheet();});})();
+window.claude={use:function(n){return ready.then(function(ok){if(!ok||!api[n])throw new Error("locked");return api[n];});}};
+})();
+</script>
+<script>
+(function(){
+"use strict";
+var TZ="America/Denver";
+var DAYS={
+19:{w:"Saturday",hi:11,lo:0,night:"Albuquerque"},
+20:{w:"Sunday",hi:12,lo:1,night:"Albuquerque"},
+21:{w:"Monday",hi:14,lo:0,night:"Albuquerque",x:"Top of the Sandia Peak Tramway about 6°C."},
+22:{w:"Tuesday",hi:3,lo:-8,night:"Albuquerque",x:"Cold front day, so it is indoors."},
+23:{w:"Wednesday",hi:3,lo:-8,night:"Carlsbad",x:"Carlsbad about 4°C / -8°C."},
+24:{w:"Thursday",hi:-4,lo:-11,night:"Santa Fe",x:"The cave stays about 13°C."},
+25:{w:"Friday",hi:-4,lo:-12,night:"Santa Fe"},
+26:{w:"Saturday",hi:3,lo:-7,night:"Santa Fe",x:"Evening about -5°C."},
+27:{w:"Sunday",hi:4,lo:-6,night:"Home in Wichita"}
+};
+var L={wic:[37.69,-97.34],abq:[35.08,-106.65],bal:[35.20,-106.59],tram:[35.19,-106.41],ski:[35.21,-106.37],ws:[32.78,-106.17],carl:[32.42,-104.23],cav:[32.18,-104.44],sf:[35.69,-105.94],band:[35.78,-106.27],meow:[35.66,-105.98],luz:[35.67,-105.91],gorge:[36.48,-105.69]};
+var S=[
+{r:"1",d:19,n:"Tall Oaks, Wichita",t:"Depart",a:"Wichita, KS",q:"Tall Oaks Wichita KS",l:"wic",mi:0,mn:0,
+ note:"604 miles and about 9h 16m to Albuquerque. New Mexico runs on Mountain time, one hour behind Wichita.",
+ rec:[["t","Check the road","Look at nmroads.com before each leg. Winter ice and closures show up there first.",1],["t","Fuel and food","Fill up when you pass half a tank. Stations thin out between towns on the plains.",1]],
+ src:[["NM road conditions","https://www.nmroads.com"]]},
+{r:"2",d:19,n:"Albuquerque stay",t:"Night 1",a:"3003 Transport St SE, Unit 120, Albuquerque",q:"3003 Transport St SE Albuquerque NM",l:"abq",mi:604,mn:556,
+ note:"Home base for four nights.",
+ rec:[["e","Frontier Restaurant","Open 5am to 1am. Green chile stew and sweet rolls, near UNM. Good for a late arrival."],["e","Barelas Coffee House","1502 4th St SW. Posole, huevos rancheros, carne adovada."],["e","Duran Central Pharmacy","Green chile bread, near Old Town."],["e","Sadie's","Classic New Mexican plates. Check the hours first."]],
+ src:[]},
+{r:"3A",d:20,n:"Balloon Fiesta Park",t:"Meet 6:30am",a:"5601 Eagle Rock Ave NE, Albuquerque",q:"Balloon Fiesta Park Albuquerque",l:"bal",mi:12,mn:15,
+ note:"Cold start: 12°C high, 1°C low. Bring layers and gloves.",
+ rec:[["s","Balloon Museum","9201 Balloon Museum Dr NE. Open Tuesday to Sunday 9am to 5pm. The city lists free admission on Sunday mornings, and Dec 20 is a Sunday. Confirm."],["t","Sunrise","Around 7:15am (approximate).",1],["e","Breakfast after","Frontier Restaurant near UNM is open from 5am."]],
+ src:[["Balloon Museum hours","https://www.cabq.gov/artsculture/balloonmuseum/plan-your-visit-1/balloon-museum-hours"]]},
+{r:"3B",d:20,n:"River of Lights",t:"Evening",a:"2601 Central Ave SW, ABQ BioPark",q:"ABQ BioPark Botanic Garden Albuquerque",l:"abq",mi:9,mn:15,
+ note:"Night in Albuquerque.",
+ rec:[["s","River of Lights","Reported season Nov 28, 2026 to Jan 3, 2027, about 5pm to 10pm. Closed Dec 24 and 25, so Dec 20 is open."],["t","Tickets","Timed tickets are required and are non-refundable. 2025 was about $21 adult. Check the 2026 price."],["t","Parking","Free Park & Ride at the BioPark Zoo, 903 Tenth St SW."],["t","Weather","It runs rain or shine. Dress for the cold."],["e","Dinner first","Los Cuates, El Pinto or Monica's El Portal in Old Town. Confirm hours."]],
+ src:[["ABQ BioPark","https://www.abqbiopark.org"]]},
+{r:"4",d:21,n:"Sandia Peak Tramway",t:"Sunset",a:"30 Tramway Rd NE, Albuquerque",q:"Sandia Peak Tramway Albuquerque",l:"tram",mi:19,mn:26,
+ note:"Work until 3pm, then drive up. Top of the mountain is about 6°C.",
+ rec:[["s","Tram hours","Wednesday to Monday, 9am to 8pm uphill. Closed Tuesday. Last tram down is 10pm Thursday to Monday. Dec 21 is a Monday, so it should run."],["t","Tickets","Buy online. They can sell out, and holidays can mean a 1 to 2 hour wait. The ride up takes about 15 minutes."],["e","Ten 3 at the peak","Casual and fine dining both seat on Mondays, last seating 6:30pm. Arrive at the tram 45 to 60 minutes before a dining reservation."],["e","Ride & Dine","The tram says Mondays and Thursdays pair a ride with dinner at Ten 3 for $80 per person. Check the current price."],["t","Light","Ride up while it is still light and come down in the dark. Visitors rate the descent highly."]],
+ src:[["Tram hours","https://sandiapeak.com/get-here"],["Ten 3 hours","https://ten3tram.com/"]]},
+{r:"In",d:22,n:"Indoor Albuquerque",t:"After 3pm",a:"Indian Pueblo Cultural Center, 2401 12th St NW",q:"Indian Pueblo Cultural Center Albuquerque",l:"abq",mi:0,mn:0,
+ note:"Cold front day, with a high of 3°C. The tram is closed on Tuesdays anyway.",
+ rec:[["s","Indian Pueblo Cultural Center","Open 9am to 5pm daily. Permanent exhibit on Pueblo history, plus murals by Pueblo artists."],["t","Timing","If work ends at 3pm you have about two hours before it closes at 5pm. Go straight there."],["e","Indian Pueblo Kitchen","Native cuisine inside the center, same hours."],["s","Old Town","Albuquerque Museum and Old Town shops are about a mile away."],["e","Golden Crown Panaderia","Green chile bread and biscochitos in Old Town."]],
+ src:[["Center hours","https://indianpueblo.org/hours-prices/"]]},
+{r:"5",d:23,n:"White Sands",t:"Afternoon",a:"White Sands National Park, Alamogordo",q:"White Sands National Park",l:"ws",mi:222,mn:197,
+ note:"Leave the dunes by 4pm. Sunset is around 5:15pm (approximate).",
+ way:["Bosque del Apache near San Antonio is known for sandhill cranes in winter. A short detour if you are early (general)."],
+ rec:[["s","Dunes Drive and Alkali Flat","The tallest dunes are near the Alkali Flat trailhead. It is easy to lose your bearings in the dunefield, so watch trail markers."],["t","Hours","The park opens at 7am and closes shortly after sunset, with seasonal changes."],["t","Missile tests","Dunes Drive can close for up to 3 hours. Check the park page the morning of."],["t","Light","Golden hour is the last two hours before sunset, so you get it just before you leave."],["t","Cold and wind","Bring a jacket. Winter days are cold and windy."],["e","Food","Pack snacks and water. Alamogordo is the nearest town (general).",1]],
+ src:[["White Sands NPS","https://www.nps.gov/whsa"]]},
+{r:"6",d:23,n:"Carlsbad town",t:"Night",a:"Carlsbad, NM",q:"Carlsbad NM downtown",l:"carl",mi:162,mn:173,
+ note:"You should arrive around 7pm.",
+ rec:[["e","Yellow Brix Restaurant","Popular dinner spot with a wine list."],["e","Lucky Bull","220 W. Fox St. Upstairs tap room, known for Pecos Valley poutine with green chile gravy."],["e","Danny's Place","Casual, well rated."],["t","Call ahead","Small-town kitchens close early. Call before you drive over (general).",1]],
+ src:[["Fodor's Carlsbad dining","https://www.fodors.com/world/north-america/usa/new-mexico/carlsbad-caverns-national-park/restaurants"]]},
+{r:"7",d:24,n:"Carlsbad Caverns",t:"9:30am",a:"727 Carlsbad Caverns Hwy",q:"Carlsbad Caverns National Park visitor center",l:"cav",mi:27,mn:36,
+ note:"27 miles from town via US 62/180 and NM 7. The cave is a constant 13°C.",
+ rec:[["t","Reserve entry","Timed-entry reservations are strongly recommended through recreation.gov or 877-444-6777, $1 each. The park fee is $15 per person age 16 and up, paid on arrival. Free with a national park pass."],["s","Hours","Cavern entrance 9:30am to 2:30pm, last ticket 2:15pm. Visitor center 8am to 5pm. The park is closed Dec 25."],["s","Natural Entrance","A steep 1¼-mile descent, about an hour. The Big Room loop is another 1¼ miles, 1 to 2 hours. An elevator is available."],["t","Gear","Closed-toe shoes with good grip. Keep voices low because sound carries. Do not wear gear from other caves, because of white-nose syndrome."],["e","Park cafeteria","Open with the visitor center and cave hours."],["e","White's City","About 7 miles from the visitor center. Hours vary by season."],["t","Leave in time","Santa Fe is 4h 43m away. Leaving by about 12:30pm to 1pm gets you there by dusk (my math)."]],
+ src:[["Park dining","https://www.nps.gov/cave/planyourvisit/eatingsleeping.htm"],["Park home","https://www.nps.gov/cave"],["Reservations","https://www.recreation.gov"]]},
+{r:"8",d:24,n:"Canyon Road, Santa Fe",t:"Evening",a:"Canyon Road, Santa Fe",q:"Canyon Road Santa Fe",l:"sf",mi:294,mn:283,
+ note:"Night in Santa Fe. Canyon Road sits at about 7,000 ft.",
+ way:["Roswell is on the way if you want a quick stop at the UFO museum (general)."],
+ rec:[["s","Farolito Walk","Free, no tickets. It starts at dusk, about 5pm to 5:30pm, and runs to roughly 9pm."],["t","Parking","Streets around Canyon Road and Acequia Madre close to cars. Parking is scarce. Arrive early, park at the state government complex or take transit."],["t","Dress","Warm layers and comfortable shoes. Forecast -4°C high, -11°C low."],["e","Café Pasqual's","121 Don Gaspar. Dinner reservations recommended."],["e","The Shed, Tomasita's, Atrisco","Local New Mexican favorites. Many restaurants run special menus tonight, so reserve."]],
+ src:[]},
+{r:"9",d:25,n:"Sandia Peak ski area",t:"Lesson 10am to 1pm",a:"11 NM-536, Sandia Park",q:"Sandia Peak Ski Area Sandia Park",l:"ski",mi:54,mn:66,back:54,
+ note:"1h 06m each way from Santa Fe. Night in Santa Fe. Leave by about 8:30am to be ready for 10am.",
+ way:["The Turquoise Trail (NM-14) through Cerrillos and Madrid is a slower scenic option. Check conditions first (general)."],
+ rec:[["t","Snow check","OnTheSnow projects an opening around Dec 19. Check the snow report and which lifts run before you drive."],["t","Prebuy","Lift tickets, lessons and rentals were online-only in 2024. Confirm for this season."],["s","The mountain","Base 8,678 ft, summit 10,378 ft, 35 runs, about 23% beginner. December averages roughly 7 inches of snow."],["e","Base cafeteria","Serves breakfast and lunch."],["t","Christmas Day","Holiday hours apply. Many Santa Fe restaurants close, so plan dinner ahead (general).",1]],
+ src:[["Ski area","https://sandiapeak.com"],["Snow report","https://sandiapeak.com/snow-report"],["Resort stats","https://www.onthesnow.com/new-mexico/sandia-peak/resort-photos.html"]]},
+{r:"10A",d:26,n:"Bandelier",t:"Morning",a:"15 Entrance Rd, Los Alamos",q:"Bandelier National Monument",l:"band",mi:41,mn:51,
+ note:"Forecast 3°C high, -7°C low.",
+ rec:[["s","Hours","Open dawn to dusk daily except Christmas Day. Snow can close Frijoles Canyon."],["s","Pueblo Loop","About 1.2 miles past Tyuonyi pueblo and Long House."],["t","Alcove House","The ladders may be closed. Ask at the visitor center."],["t","No shuttle","The free shuttle only runs spring to summer, so drive yourself in."],["t","Winter gear","Boots with grip and layers. Trails can be icy."],["e","After the hike","Tune-Up Café in Santa Fe is a popular post-hike stop."]],
+ src:[["Bandelier NPS","https://www.nps.gov/band"]]},
+{r:"10B",d:26,n:"Meow Wolf",t:"Afternoon, timed entry",a:"1352 Rufina Cir, Santa Fe",q:"Meow Wolf Santa Fe",l:"meow",mi:44,mn:56,
+ note:"Bring your timed-entry confirmation.",
+ rec:[["s","House of Eternal Return","Open daily about 10am to 8pm (hours vary). Book timed tickets online. Most visits take 2 to 4 hours, with 70+ rooms."],["t","Prices","Roughly $30 to $50 depending on the day."],["e","Plaza Café Southside","Nearby for a meal. Plaza Café Downtown is at 54 Lincoln Ave."]],
+ src:[["Meow Wolf Santa Fe","https://meowwolf.com/visit/santa-fe"]]},
+{r:"10C",d:26,n:"La Luz de las Noches",t:"4:30pm",a:"715 Camino Lejo, Museum Hill",q:"Santa Fe Botanical Garden Museum Hill",l:"luz",mi:5,mn:13,
+ note:"Night in Santa Fe. Evening about -5°C.",
+ rec:[["s","La Luz de las Noches","Santa Fe Botanical Garden after dark: lights, farolitos, wood fire pits and live musicians. The garden's page lists Dec 17 to 31, 4:30pm to 7:30pm, closed Dec 24 and 25. Confirm for 2026."],["t","Tickets","Buy ahead on the garden's site."],["t","Dress","Boots, hat and gloves. It is open air."],["s","Museum Hill","Most museums here close around 5pm (general).",1]],
+ src:[["La Luz de las Noches","https://visitsfbg.org/laluz/"]]},
+{r:"11",d:27,n:"Rio Grande Gorge Bridge",t:"Optional viewpoint",a:"US 64, west of Taos",q:"Rio Grande Gorge Bridge Taos NM",l:"gorge",mi:81,mn:97,
+ note:"The detour adds about 41 miles and 1h 46m compared with the direct drive of 574 miles, 8h 47m.",
+ way:["Santuario de Chimayó is a popular stop on the road north (general). Taos Pueblo opens to visitors on weekends, but check for closures."],
+ rec:[["s","The bridge","About 10 miles west of Taos on US 64. Free. Park at the rest area on the west side and walk the trail for photos."],["s","West Rim Trail","Runs 9 miles south from the rest area for more views."],["t","Rest area","Craft vendors set up there. Restrooms have been reported closed at times."],["t","Bighorn sheep","Watch for them near the rest stop."],["s","Earthship community","About 1.7 miles past the bridge. Confirm visitor hours."]],
+ src:[]},
+{r:"Home",d:27,n:"Wichita",t:"Evening",a:"Wichita, KS",q:"Wichita KS",l:"wic",mi:534,mn:536,
+ note:"534 miles and about 8h 56m from the gorge. You gain an hour going east.",
+ rec:[["t","Road check","Look at nmroads.com before you leave Santa Fe, and at KanDrive for Kansas (general).",1]],
+ src:[["NM road conditions","https://www.nmroads.com"]]}
+];
+var REM=[
+["2026-12-20T06:30:00-07:00","Meet at Balloon Fiesta Park",2],
 ["2026-12-20T17:00:00-07:00","River of Lights opens. Have your timed ticket ready.",3],
+["2026-12-21T15:30:00-07:00","Work wraps. Head to the Tramway for sunset.",4],
+["2026-12-22T15:00:00-07:00","Indian Pueblo Cultural Center closes at 5pm.",5],
+["2026-12-23T16:00:00-07:00","Leave White Sands now for Carlsbad.",6],
+["2026-12-24T09:30:00-07:00","Carlsbad Caverns entry window opens.",8],
+["2026-12-24T12:45:00-07:00","Leave the caverns to reach Santa Fe by dusk.",9],
+["2026-12-24T17:00:00-07:00","Farolito Walk starts about now.",9],
+["2026-12-25T08:30:00-07:00","Leave Santa Fe for Sandia Peak. Lesson at 10am.",10],
+["2026-12-26T09:00:00-07:00","Bandelier morning.",11],
+["2026-12-26T16:30:00-07:00","La Luz de las Noches at the Botanical Garden.",13],
+["2026-12-27T09:00:00-07:00","Last day. Gorge Bridge, then home to Wichita.",14]
+].map(function(x){return{at:Date.parse(x[0]),t:x[1],i:x[2]};});
+var KIND={e:"Eat",s:"See and do",t:"Tips"};
+
+/* helpers */
+function h(tag,a){var e=document.createElement(tag);if(a)for(var k in a){var v=a[k];if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v);}
+ for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;if(Array.isArray(c)){c.forEach(function(x){if(x)e.append(x.nodeType?x:document.createTextNode(String(x)));});}else e.append(c.nodeType?c:document.createTextNode(String(c)));}return e;}
+function $(id){return document.getElementById(id);}
+function fmtLeg(s){return s.mi>0?s.mi+" mi · "+Math.floor(s.mn/60)+"h "+(s.mn%60)+"m":"local";}
+function f(c){return Math.round(c*9/5+32);}
+function when(ms){return new Date(ms).toLocaleString("en-US",{timeZone:TZ,weekday:"short",hour:"numeric",minute:"2-digit"})+" MT";}
+function mtParts(){return new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date()).split("-").map(Number);}
+function phase(){var p=mtParts(),u=Date.UTC(p[0],p[1]-1,p[2]),a=Date.UTC(2026,11,19),b=Date.UTC(2026,11,27);
+ if(u<a)return{p:"before",days:Math.round((a-u)/864e5)};if(u>b)return{p:"after"};return{p:"on",d:p[2],n:p[2]-18};}
+var totalMi=S.reduce(function(a,s){return a+s.mi+(s.back||0);},0);
+
+function gm(origin,mid,dest){var u="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(dest);if(origin)u+="&origin="+encodeURIComponent(origin);if(mid&&mid.length)u+="&waypoints="+encodeURIComponent(mid.join("|"));return u;}
+var FULL=gm("Wichita, KS",["3003 Transport St SE Albuquerque NM","White Sands National Park","Carlsbad NM","Carlsbad Caverns National Park visitor center","Canyon Road Santa Fe NM","Rio Grande Gorge Bridge Taos NM"],"Wichita, KS");
+function dayRoute(dd){var ix=[];S.forEach(function(s,i){if(s.d===dd)ix.push(i);});var first=ix[0],o=first>0?S[first-1].q:"Wichita, KS",last=ix[ix.length-1];
+ return gm(o,ix.slice(0,-1).map(function(i){return S[i].q;}),S[last].q);}
+function copyLink(u){try{navigator.clipboard.writeText(u).then(function(){toast("Link copied");},function(){toast("Copy is blocked here. Use the button instead.");});}catch(e){toast("Copy is blocked here. Use the button instead.");}}
+/* state */
+var assets=null,dl=null,photos=[],albums=[],albumUrl="",albumTitle="",pday=null,upMsg="",working=false,confirmDel=null,db=null,user=null,myId=null,st=null,members={},feed=[],names={},seen=null,dismissed={},near="here",day=null,busy=false,canWrite=true,live=false;
+function schedCur(){var ph=phase();if(ph.p==="before")return -1;if(ph.p==="after")return S.length-1;var c=-1;S.forEach(function(s,i){if(s.d<ph.d)c=i;});return c;}
+function getCur(){return st&&typeof st.cur==="number"?st.cur:schedCur();}
+var SB=!!window.__SB,SB_MAX=50*1024*1024,SB_CAP=1073741824,autoJoined=false;
+function blobUrl(id){return SB?window.__blob(id):"/_blob/"+id;}
+var SB_SHARE=false;try{SB_SHARE=!!(SB&&navigator.canShare&&navigator.canShare({files:[new File(["x"],"a.jpg",{type:"image/jpeg"})]}));}catch(e){}
+function nameOf(id){return names[id]||(id&&id===myId?"You":"A friend");}
+function milesDone(c){var m=0;for(var i=0;i<=c;i++)m+=S[i].mi+(S[i].back||0);return m;}
+
+/* header stats */
+function renderStats(){var ph=phase(),c=getCur(),el=$("stats");el.textContent="";
+ var a=ph.p==="before"?[ph.days,ph.days===1?"day to go":"days to go"]:ph.p==="on"?["Day "+ph.n,"of 9"]:["Done","trip over"];
+ el.append(h("span",{class:"chip"},h("b",{text:String(a[0])}),a[1]));
+ el.append(h("span",{class:"chip"},h("b",{text:milesDone(c).toLocaleString()}),"of "+totalMi.toLocaleString()+" mi"));
+ el.append(h("span",{class:"chip"},h("b",{text:String(Object.keys(members).length)}),"on the trip"));}
+
+/* now card */
+function badge(s){return h("span",{class:"ref",text:s.r});}
+function renderNow(){var c=getCur(),ph=phase(),box=$("nowcard");box.textContent="";
+ var label=ph.p==="before"?"Starts Saturday, Dec 19":ph.p==="after"?"Trip complete":"Day "+ph.n+" of 9";
+ box.append(h("div",{class:"phase",text:label}));
+ var cs=c>=0?S[c]:null,nx=S[c+1]||null;
+ box.append(h("div",{class:"big"},cs?badge(cs):null,h("div",{class:"nm",text:cs?cs.n:"Not on the road yet"})));
+ var who=st&&typeof st.cur==="number"?"Last check-in by "+nameOf(st.by)+", "+when(st.at):"Position follows the plan's dates until someone checks in.";
+ box.append(h("p",{class:"sub",text:who}));
+ var pct=Math.round(milesDone(c)/totalMi*100);
+ box.append(h("div",{class:"bar",role:"progressbar","aria-valuenow":pct,"aria-valuemin":0,"aria-valuemax":100,"aria-label":"Trip progress"},h("i",{style:"width:"+pct+"%"})));
+ box.append(h("div",{class:"note",text:milesDone(c).toLocaleString()+" of "+totalMi.toLocaleString()+" miles driven"}));
+ if(nx){box.append(h("p",{class:"meta"},h("b",{text:"Next: "}),nx.r+" "+nx.n+" · "+(c<0?"":fmtLeg(nx)+" · ")+nx.t));}
+ else box.append(h("p",{class:"meta",text:"That was the last stop."}));
+ var row=h("div",{class:"row"});
+ var joined=myId&&members[myId];
+ var b=h("button",{class:"btn",id:"checkin",disabled:!nx||!db||!joined||!canWrite||busy,onclick:function(){setCur(c+1);}},nx?(c<0?"We left Wichita":"We arrived at "+nx.n):"All done");
+ row.append(b);
+ if(nx)row.append(h("a",{class:"btn alt",href:gm("",[],nx.q),target:"_blank",rel:"noopener noreferrer"},"Navigate to next stop"));
+ var sel=h("select",{id:"setpos","aria-label":"Set current stop",disabled:!db||!joined||!canWrite,onchange:function(e){var v=+e.target.value;if(v>=-1)setCur(v);}});
+ sel.append(h("option",{value:"x",text:"Fix position"}));
+ S.forEach(function(s,i){sel.append(h("option",{value:i,text:s.r+" "+s.n}));});
+ row.append(sel);box.append(row);
+ var msg=!db?(SB?"Shared check-ins need the trip passcode. Tap Unlock shared features. The plan below still works.":"Shared check-ins need a signed-in claude.ai view of this page. The plan below still works."):!joined?"Join the trip below to check in and send alerts.":!canWrite?"You have view-only access, so check-ins are off. Ask the trip owner for edit access.":"";
+ if(msg)box.append(h("p",{class:"note",text:msg}));}
+
+/* recs */
+function recsBlock(s){var box=h("div");if(s.way&&s.way.length){var g=h("div",{class:"grp"},h("h3",{text:"On the way"}));s.way.forEach(function(w){g.append(h("div",{class:"rec"},w,h("span",{class:"gen",text:"general"})));});box.append(g);}
+ ["e","s","t"].forEach(function(k){var list=s.rec.filter(function(r){return r[0]===k;});if(!list.length)return;var g=h("div",{class:"grp"},h("h3",{text:KIND[k]}));
+  list.forEach(function(r){g.append(h("div",{class:"rec"},h("b",{text:r[1]+". "}),h("span",{text:r[2]}),r[3]?h("span",{class:"gen",text:"general"}):null));});box.append(g);});
+ var q=encodeURIComponent(s.q);var links=h("div",{class:"links"},h("a",{href:"https://www.google.com/maps/search/?api=1&query="+q,target:"_blank",rel:"noopener noreferrer",text:"Open in Maps"}));
+ s.src.forEach(function(x){links.append(h("a",{href:x[1],target:"_blank",rel:"noopener noreferrer",text:x[0]}));});box.append(links);return box;}
+function renderNear(){var c=getCur(),seg=$("nearseg"),box=$("nearcard");seg.textContent="";box.textContent="";
+ var here=c>=0?S[c]:null,nxt=S[c+1]||null;if(near==="here"&&!here)near="next";if(near==="next"&&!nxt)near="here";
+ if(here)seg.append(h("button",{"aria-pressed":String(near==="here"),onclick:function(){near="here";renderNear();}},"Here: "+here.n));
+ if(nxt)seg.append(h("button",{"aria-pressed":String(near==="next"),onclick:function(){near="next";renderNear();}},"Next: "+nxt.n));
+ var s=near==="here"?here:nxt;if(!s){box.append(h("p",{text:"No stop selected."}));return;}
+ box.append(h("div",{class:"sh"},badge(s),h("div",{class:"nm",style:"font:700 24px/1.05 var(--disp);text-transform:uppercase",text:s.n}),h("span",{class:"when",text:s.t})));
+ box.append(h("p",{class:"meta",text:s.a}));box.append(recsBlock(s));}
+
+/* day plan */
+function renderTabs(){var el=$("tabs");el.textContent="";Object.keys(DAYS).forEach(function(k){var d=+k;el.append(h("button",{"aria-pressed":String(day===d),"aria-label":DAYS[d].w+" Dec "+d,onclick:function(){day=d;renderTabs();renderDay();}},h("b",{text:String(d)}),h("small",{text:DAYS[d].w.slice(0,3)})));});}
+function renderDay(){var el=$("day"),D=DAYS[day],c=getCur();el.textContent="";
+ el.append(h("div",{class:"dayhead"},h("strong",{text:D.w+", Dec "+day}),h("span",{text:D.hi+"°C / "+D.lo+"°C ("+f(D.hi)+"° / "+f(D.lo)+"°F)"}),h("span",{text:"Night: "+D.night})));
+ if(D.x)el.append(h("p",{class:"note",text:D.x}));
+ el.append(h("p",{},h("a",{class:"btn alt",href:dayRoute(day),target:"_blank",rel:"noopener noreferrer"},"Open this day's route in Google Maps")));
+ var rs=REM.filter(function(r){return +new Intl.DateTimeFormat("en-CA",{timeZone:TZ,day:"numeric"}).format(r.at)===day;});
+ if(rs.length){var ul=h("ul",{class:"alerts","aria-label":"Alerts scheduled for this day"});rs.forEach(function(r){ul.append(h("li",{text:new Date(r.at).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})+" · "+r.t}));});el.append(ul);}
+ S.forEach(function(s,i){if(s.d!==day)return;
+  var card=h("article",{class:"card stop"+(i===c?" here":"")},
+   h("div",{class:"sh"},badge(s),h("div",{class:"nm",text:s.n}),h("span",{class:"when",text:s.t})),
+   h("p",{class:"meta",text:s.a+(i>0?" · "+fmtLeg(s)+" from the previous stop":"")}),
+   s.note?h("p",{class:"meta",text:s.note}):null);
+  var dt=h("details",{},h("summary",{text:"Nearby recommendations"}),recsBlock(s));if(i===c||i===c+1)dt.setAttribute("open","");card.append(dt);el.append(card);});}
+
+/* map */
+var NS="http://www.w3.org/2000/svg";
+function sv(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+function P(key){if(key==="wic")return[304,16];var p=L[key];return[(p[1]+109.2)*46.7+10,(37.2-p[0])*56+10];}
+function pts(arr){return arr.map(function(k){return P(k).map(function(n){return n.toFixed(1);}).join(",");}).join(" ");}
+function renderMap(){var c=getCur(),box=$("map");box.textContent="";
+ var svg=sv("svg",{viewBox:"0 0 320 350",class:"map",role:"img","aria-label":"Schematic route map of the trip through New Mexico"});
+ var out=[[-109.05,37.0],[-103.0,37.0],[-103.0,32.0],[-106.62,32.0],[-106.53,31.78],[-108.2,31.78],[-108.2,31.33],[-109.05,31.33]].map(function(p){return((p[0]+109.2)*46.7+10).toFixed(1)+","+((37.2-p[1])*56+10).toFixed(1);}).join(" ");
+ svg.append(sv("polygon",{points:out,class:"nm"}));
+ var keys=S.map(function(s){return s.l;}),k0=Math.max(c,0);
+ if(c>=1)svg.append(sv("polyline",{points:pts(keys.slice(0,c+1)),class:"done"}));
+ svg.append(sv("polyline",{points:pts(keys.slice(k0)),class:"todo"}));
+ S.forEach(function(s,i){var p=P(s.l);
+  svg.append(sv("circle",{cx:p[0],cy:p[1],r:3.5,class:"dot"+(i<=c?" d":"")}));});
+ var labs={abq:["Albuquerque",-9,4,"end"],sf:["Santa Fe",9,-3,"start"],ws:["White Sands",8,4,"start"],carl:["Carlsbad",8,4,"start"],cav:["Caverns",-8,6,"end"],gorge:["Gorge Bridge",8,4,"start"],band:["Bandelier",-8,-2,"end"],wic:["To Wichita",-8,4,"end"]};
+ Object.keys(labs).forEach(function(k){var p=P(k),l=labs[k],t=sv("text",{x:p[0]+l[1],y:p[1]+l[2],"text-anchor":l[3]});t.textContent=l[0];svg.append(t);});
+ if(c>=0){var p=P(S[c].l);svg.append(sv("circle",{cx:p[0],cy:p[1],r:6,class:"pulse"}));svg.append(sv("circle",{cx:p[0],cy:p[1],r:6,class:"pin"}));}
+ box.append(svg);
+ var ma=$("mapact");ma.textContent="";ma.append(h("a",{class:"btn",href:FULL,target:"_blank",rel:"noopener noreferrer"},"Open full route in Google Maps"),h("button",{class:"btn alt",onclick:function(){copyLink(FULL);}},"Copy route link"));}
+
+/* group */
+function renderMembers(){var box=$("memcard"),ids=Object.keys(members);box.textContent="";
+ box.append(h("h2",{style:"font-size:22px",text:"Members ("+ids.length+")"}));
+ if(!db){box.append(h("p",{class:"note",text:SB?"Enter the trip passcode (Unlock shared features, bottom right) to join.":"Open this page signed in to claude.ai to join. The owner must share it with edit access so friends can check in."}));return;}
+ var joined=myId&&members[myId];
+ if(!joined)box.append(h("button",{class:"btn",id:"join",disabled:!canWrite||busy,onclick:join},"Join the trip"));
+ else box.append(h("p",{class:"note",text:"You are on the trip. Alerts show here while this page is open."}));
+ if(!canWrite)box.append(h("p",{class:"note",text:"You have view-only access, so joining is off. Ask the owner for edit access."}));
+ var ul=h("ul",{class:"mem"});ids.forEach(function(id){ul.append(h("li",{text:nameOf(id)}));});
+ box.append(ids.length?ul:h("p",{class:"note",text:"Nobody has joined yet."}));}
+var QUICK=["Running late","Fuel stop","Food stop?","Road or weather problem","Photo stop"];
+function renderPost(){var old=$("msg"),keep=old?old.value:"",box=$("postcard"),joined=myId&&members[myId],ok=db&&joined&&canWrite&&!busy;box.textContent="";
+ box.append(h("h2",{style:"font-size:22px",text:"Send an alert"}));
+ var chips=h("div",{class:"chips"});QUICK.forEach(function(q){chips.append(h("button",{disabled:!ok,onclick:function(){postAlert(q);}},q));});box.append(chips);
+ var inp=h("input",{id:"msg",type:"text",maxlength:"140","aria-label":"Alert message",placeholder:"Write a short message",disabled:!ok});inp.value=keep;
+ box.append(h("form",{class:"frm",onsubmit:function(e){e.preventDefault();var v=inp.value.trim();if(v){postAlert(v);inp.value="";}}},inp,h("button",{class:"btn",type:"submit",disabled:!ok},"Send")));
+ box.append(h("p",{class:"note",text:ok?"Everyone with the page open sees it at once.":"Join the trip to send alerts."}));}
+function renderFeed(){var ul=$("feed");ul.textContent="";
+ if(!feed.length){ul.append(h("li",{text:db?"No check-ins or alerts yet.":"The live feed appears when shared data is available."}));return;}
+ feed.forEach(function(e){var s=S[e.stop],txt=e.type==="checkin"?nameOf(e.by)+" checked in at "+(s?s.n:"a stop"):e.type==="photo"?nameOf(e.by)+" added "+e.n+(e.n===1?" file":" files")+" to the Day "+e.day+" folder":nameOf(e.by)+": "+e.text;
+  ul.append(h("li",{},h("span",{class:"tag"+(e.type==="alert"?" a":""),text:e.type==="alert"?"Alert":e.type==="photo"?"Photos":"Check-in"}),txt,h("small",{text:when(e.at)})));});}
+
+/* banners and toasts */
+function toast(msg){var t=h("div",{style:"pointer-events:auto;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:520px;box-shadow:0 4px 18px rgba(0,0,0,.3)",text:msg});$("toasts").append(t);try{if(navigator.vibrate)navigator.vibrate(120);}catch(e){}setTimeout(function(){t.remove();},8000);}
+var latestAlert=null;
+function renderBanners(){var el=$("banners"),now=Date.now();el.textContent="";
+ if(latestAlert&&!dismissed[latestAlert.id])el.append(h("div",{class:"banner alert",role:"alert"},h("p",{},h("b",{text:nameOf(latestAlert.by)+": "}),latestAlert.text,h("small",{text:when(latestAlert.at)})),h("button",{onclick:function(){dismissed[latestAlert.id]=1;renderBanners();}},"Dismiss")));
+ REM.forEach(function(r){var k="r"+r.at;if(dismissed[k]||now<r.at-3600000||now>r.at+1800000)return;
+  el.append(h("div",{class:"banner"},h("p",{},h("b",{text:new Date(r.at).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})+" · "}),r.t,h("small",{text:S[r.i]?S[r.i].n:""})),h("button",{onclick:function(){dismissed[k]=1;renderBanners();}},"Dismiss")));
+  if(!dismissed["t"+k]){dismissed["t"+k]=1;toast(r.t);}});}
+
+/* actions */
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+async function guard(fn){if(busy)return;busy=true;renderAll();try{await fn();}catch(e){toast("That did not save. Check your access and try again.");}busy=false;renderAll();}
+function join(){return guard(function(){return db.doc("members/"+myId).set(SB&&window.__myName?{joined:Date.now(),name:window.__myName}:{joined:Date.now()});});}
+function setCur(i){return guard(async function(){var at=Date.now();await db.doc("trip/state").set({cur:i,by:myId,at:at});if(i>=0)await db.doc("feed/"+uid()).set({type:"checkin",stop:i,by:myId,at:at});});}
+function postAlert(text){return guard(function(){return db.doc("feed/"+uid()).set({type:"alert",text:String(text).slice(0,140),by:myId,at:Date.now(),stop:getCur()});});}
+
+/* photos */
+var EXT={"image/jpeg":"jpg","image/png":"png","image/gif":"gif","image/webp":"webp","video/mp4":"mp4","video/webm":"webm","image/heic":"heic","image/heif":"heif","video/quicktime":"mov","video/3gpp":"3gp","video/x-m4v":"m4v"};
+function fname(p,i){var m=/\.([A-Za-z0-9]{2,5})$/.exec(p.n||""),ext=EXT[p.t]||(m?m[1].toLowerCase():"jpg");
+ var base=(p.n||"photo").replace(/\.[^.]*$/,"").replace(/[^\w\- ]+/g,"").trim().slice(0,60)||"photo";return "NM-day"+p.day+"-"+(i!=null?String(i+1).padStart(2,"0")+"-":"")+base+"."+ext;}
+function dayPhotos(d){return photos.filter(function(p){return p.day===d;});}
+function say(m){upMsg=m;renderPhotos();}
+function lbClose(){$("lb").hidden=true;$("lbi").removeAttribute("src");}
+function openLb(p){var i=$("lbi");i.src=blobUrl(p.a);i.alt="Photo by "+nameOf(p.by);$("lb").hidden=false;$("lbx").focus();}
+function tile(p){var url=blobUrl(p.a),isV=(p.t||"").indexOf("video/")===0,media;
+ if(isV)media=h("video",{src:SB?url+"#t=0.1":url,controls:true,preload:"metadata",playsinline:true});
+ else{var img=h("img",{src:blobUrl(p.th||p.a),alt:"Photo by "+nameOf(p.by),loading:"lazy"});
+  img.addEventListener("error",function(){var m=h("div",{class:"miss",text:SB?"No preview on this device. Download still gives the full-quality original.":"Not visible to you. The uploader's access may limit who can see it."});img.parentNode.replaceWith(m);});
+  media=h("button",{class:"ph","aria-label":"Open photo by "+nameOf(p.by),onclick:function(){openLb(p);}},img);}
+ var act=h("div",{class:"pa"});
+ if(dl)act.append(h("button",{onclick:function(){dlOne(p);}},"Download"));
+ if(SB&&SB_SHARE)act.append(h("button",{onclick:function(){shareOne(p);}},"Save to Photos"));
+ act.append(h("a",{href:url,target:"_blank",rel:"noopener noreferrer",text:"Open"}));
+ if(myId&&p.by===myId&&assets){
+  if(confirmDel===p.id){act.append(h("button",{onclick:function(){removePhoto(p);}},"Yes, remove"),h("button",{onclick:function(){confirmDel=null;renderPhotos();}},"Cancel"));}
+  else act.append(h("button",{onclick:function(){confirmDel=p.id;renderPhotos();}},"Remove"));}
+ return h("div",{class:"pt"},media,h("div",{class:"pc",text:nameOf(p.by)+" · "+when(p.at)+(p.sz?" · "+fmtSize(p.sz):"")}),act);}
+function renderPhotos(){var tabs=$("ptabs"),box=$("photobox");tabs.textContent="";box.textContent="";
+ Object.keys(DAYS).forEach(function(k){var d=+k;tabs.append(h("button",{"aria-pressed":String(pday===d),"aria-label":"Day "+d+" folder, "+dayPhotos(d).length+" files",onclick:function(){pday=d;confirmDel=null;renderPhotos();}},h("b",{text:String(d)}),h("small",{text:dayPhotos(d).length+" files"})));});
+ var list=dayPhotos(pday),joined=myId&&members[myId],can=db&&joined&&canWrite&&assets&&!working;
+ var row=h("div",{class:"row",style:"margin-top:0"});
+ row.append(h("button",{class:"btn",disabled:!can,onclick:function(){$("pick").click();}},"Add photos and videos to Day "+pday));
+ if(list.length&&dl&&window.JSZip)row.append(h("button",{class:"btn alt",disabled:working,onclick:function(){dlZip(pday);}},"Download Day "+pday+" as zip"));
+ box.append(row);
+ box.append(h("div",{class:"note","aria-live":"polite",text:upMsg}));
+ var why=!db?(SB?"Photo and video sharing needs the trip passcode. Tap Unlock shared features.":"Photo sharing needs a signed-in claude.ai view of this page."):!joined?"Join the trip below to add photos.":!canWrite?"You have view-only access. Ask the owner for edit access.":!assets?"Uploads need Contributor or Editor access. Ask the owner.":"";
+ if(usageTxt)box.append(h("p",{class:"note",text:usageTxt}));
+ if(why)box.append(h("p",{class:"note",text:why}));
+ else box.append(h("p",{class:"note",text:SB?"Photos and videos from iPhone and Android upload and download as the original files, with no re-compression. Up to 50 MB each (iPhone .mov and HEIC are fine). For longer videos use an album link below.":"Photos upload and download as full-quality originals from iPhone and Android. HEIC photos become full-size JPEG, which removes location data. Videos: MP4 or WebM up to 32 MB. For anything bigger, add an album link below."}));
+ var fid=document.activeElement&&document.activeElement.id;
+ var al=albums.filter(function(a){return a.day===pday;}),ab=h("div",{class:"grp"},h("h3",{text:"Shared album links for Day "+pday}));
+ if(!al.length)ab.append(h("p",{class:"note",text:SB?"For videos over 50 MB, put them in a shared album (Google Photos, iCloud, or similar) and add the link here. The album keeps full quality.":"For videos over 32 MB or iPhone .mov files, put them in a shared album (Google Photos, iCloud, or similar) and add the link here. The album keeps full quality."}));
+ al.forEach(function(a){var host="";try{host=new URL(a.url).hostname;}catch(e){}
+  var r=h("div",{class:"rec"},h("a",{href:a.url,target:"_blank",rel:"noopener noreferrer",text:a.title||host||"Album"}),h("span",{text:" · "+nameOf(a.by)}));
+  if(myId&&a.by===myId)r.append(h("button",{style:"margin-left:10px;background:none;border:0;color:var(--acc);text-decoration:underline;cursor:pointer;min-height:32px",onclick:function(){db.doc("albums/"+a.id).delete().catch(function(){});}},"Remove"));
+  ab.append(r);});
+ var okA=db&&joined&&canWrite;
+ var au=h("input",{id:"aurl",type:"url",placeholder:"https://… album link","aria-label":"Album link",disabled:!okA,style:"flex:2;min-width:180px"}),at=h("input",{id:"atitle",type:"text",maxlength:"60",placeholder:"Name (optional)","aria-label":"Album name",disabled:!okA});
+ au.value=albumUrl;at.value=albumTitle;au.addEventListener("input",function(){albumUrl=au.value;});at.addEventListener("input",function(){albumTitle=at.value;});
+ ab.append(h("form",{class:"frm",style:"margin-top:8px",onsubmit:function(e){e.preventDefault();addAlbum();}},au,at,h("button",{class:"btn alt",type:"submit",disabled:!okA},"Add link")));
+ box.append(ab);
+ if(fid&&$(fid)&&$(fid).tagName==="INPUT")$(fid).focus();
+ if(!list.length){box.append(h("p",{text:"Nothing in the Day "+pday+" folder yet."}));return;}
+ var g=h("div",{class:"pgrid"});list.forEach(function(p){g.append(tile(p));});box.append(g);}
+function cleanUrl(v){try{var u=new URL(String(v).trim());return u.protocol==="https:"?u.href:null;}catch(e){return null;}}
+async function addAlbum(){var u=cleanUrl(albumUrl);if(!u){say("Enter a full link that starts with https://");return;}
+ try{await db.doc("albums/"+uid()).set({day:pday,url:u.slice(0,500),title:albumTitle.trim().slice(0,60),by:myId,at:Date.now()});albumUrl="";albumTitle="";say("Link added.");}catch(e){say("Could not add the link.");}}
+function thumb(f0){return createImageBitmap(f0).then(function(b){var k=Math.min(1,520/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));c.getContext("2d").drawImage(b,0,0,c.width,c.height);if(b.close)b.close();return new Promise(function(r){c.toBlob(r,"image/jpeg",0.8);});});}
+var OKIMG={"image/jpeg":1,"image/png":1,"image/webp":1,"image/gif":1},MAXB=31*1024*1024,usageTxt="";
+function extOf(n){var m=/\.([A-Za-z0-9]+)$/.exec(n||"");return m?m[1].toLowerCase():"";}
+function isImg(f0){return (f0.type||"").indexOf("image/")===0||["heic","heif","avif","bmp","tif","tiff"].indexOf(extOf(f0.name))>=0;}
+function fmtSize(b){if(!b)return "0 MB";return b>=1073741824?(b/1073741824).toFixed(1)+" GB":Math.max(0.1,b/1048576).toFixed(1)+" MB";}
+async function toJpeg(f0,limit){var bmp=await createImageBitmap(f0),ks=[1,0.75,0.5],qs=[0.95,0.88,0.8];
+ for(var a=0;a<ks.length;a++){var c=document.createElement("canvas");c.width=Math.max(1,Math.round(bmp.width*ks[a]));c.height=Math.max(1,Math.round(bmp.height*ks[a]));c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  for(var b=0;b<qs.length;b++){var q=qs[b],out=await new Promise(function(r){c.toBlob(r,"image/jpeg",q);});if(out&&out.size>0&&out.size<=limit){if(bmp.close)bmp.close();return out;}}}
+ if(bmp.close)bmp.close();throw new Error("too large");}
+var MIME={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp",avif:"image/avif",heic:"image/heic",heif:"image/heif",mp4:"video/mp4",m4v:"video/x-m4v",mov:"video/quicktime","3gp":"video/3gpp",webm:"video/webm",avi:"video/x-msvideo",mkv:"video/x-matroska"};
+function usageBytes(){return photos.reduce(function(a,p){return a+(p.sz||0)+(p.th?40000:0);},0);}
+function setUsage(){usageTxt="Shared storage used: "+fmtSize(usageBytes())+" of 1 GB ("+photos.length+" files).";}
+function prepareSB(f0){var n=String(f0.name||"file"),t=f0.type||MIME[extOf(n)]||"application/octet-stream";
+ if(!f0.size)throw{message:"This file is empty."};
+ if(f0.size>SB_MAX)throw{message:"Over 50 MB ("+fmtSize(f0.size)+"). Put it in a shared album and add the link below to keep full quality."};
+ if(usageBytes()+f0.size>SB_CAP*0.97)throw{message:"Shared storage is almost full. Use an album link below."};
+ return{blob:f0,name:n,type:t};}
+async function prepare(f0){if(SB)return prepareSB(f0);var t=f0.type||"",n=String(f0.name||"photo");
+ if(t.indexOf("video/")===0||["mov","m4v","3gp","avi","mkv","hevc"].indexOf(extOf(n))>=0){
+  if(t!=="video/mp4"&&t!=="video/webm")throw{message:"This video format (iPhone .mov and similar) can't be stored here. Add a shared album link below instead."};
+  if(f0.size>32*1024*1024)throw{message:"Videos over 32 MB can't be stored here ("+fmtSize(f0.size)+"). Add a shared album link below instead."};}
+ if(OKIMG[t]&&f0.size<=MAXB)return{blob:f0,name:n,type:t};
+ if(isImg(f0)){say("Converting "+n.slice(0,24)+" to a full-size JPEG…");
+  try{return{blob:await toJpeg(f0,MAXB),name:n.replace(/\.[^.]*$/,"")+".jpg",type:"image/jpeg"};}
+  catch(e){throw{message:"Cannot convert this "+(extOf(n)||"photo")+" here. On iPhone pick it from Photos, or set Camera formats to Most Compatible. On Android set the camera to JPEG."};}}
+ if(!t)throw{message:"Unknown file type"};return{blob:f0,name:n,type:t};}
+async function refreshUsage(){if(SB){setUsage();renderPhotos();return;}if(!assets)return;try{var r=await assets.list(),u=r.usage;usageTxt="Storage used: "+fmtSize(u.bytes)+" of "+fmtSize(u.maxBytes)+", "+u.files+" of "+u.maxFiles+" files (each photo also stores a small preview).";renderPhotos();}catch(e){}}
+async function upAsset(blob,opt){try{return await assets.upload(blob,opt);}catch(e){if(!SB)throw e;await new Promise(function(r){setTimeout(r,1500);});return assets.upload(blob,opt);}}
+async function uploadOne(f0,d){var pr=await prepare(f0);say("Uploading "+pr.name.slice(0,24)+" ("+fmtSize(pr.blob.size)+")…");
+ var lastp=-1,onp=SB?function(f){var p=Math.floor(f*20)*5;if(p!==lastp){lastp=p;say("Uploading "+pr.name.slice(0,24)+" ("+fmtSize(pr.blob.size)+") "+p+"%");}}:null;
+ var up=await upAsset(pr.blob,{type:pr.type,name:pr.name,onProgress:onp}),th=null;
+ if(pr.type.indexOf("image/")===0&&pr.type!=="image/gif"){try{var tb=await thumb(pr.blob);if(tb){var tu=await upAsset(tb,{type:"image/jpeg",name:"t.jpg"});th=tu.id;}}catch(e){}}
+ var doc={a:up.id,day:d,by:myId,at:Date.now(),n:String(pr.name).slice(0,120),t:up.contentType||pr.type,sz:up.sizeBytes};if(th)doc.th=th;
+ await db.doc("photos/"+uid()).set(doc);}
+async function onPick(e){var files=Array.prototype.slice.call(e.target.files||[]);e.target.value="";if(!files.length||working||!assets||!db)return;
+ working=true;var ok=0,fail=0,d=pday;
+ for(var i=0;i<files.length;i++){say("File "+(i+1)+" of "+files.length+"…");
+  try{await uploadOne(files[i],d);ok++;}catch(err){fail++;toast(String(files[i].name||"File").slice(0,30)+": "+(err&&err.message?err.message:"upload failed"));}}
+ working=false;
+ if(ok){try{await db.doc("feed/"+uid()).set({type:"photo",day:d,n:ok,by:myId,at:Date.now()});}catch(e){}}
+ refreshUsage();say(ok?"Added "+ok+(ok===1?" file":" files")+" to Day "+d+(fail?", "+fail+" failed.":"."):"Nothing was added.");}
+async function dlOne(p){if(SB){var a=document.createElement("a");a.href=blobUrl(p.a)+"?download="+encodeURIComponent(fname(p));a.rel="noopener";document.body.appendChild(a);a.click();a.remove();return;}
+ try{var r=await fetch("/_blob/"+p.a);if(!r.ok)throw{};await dl.save({filename:fname(p),data:await r.blob()});toast("Saved");}catch(e){if(e&&e.code==="declined")return;toast("Could not save. Use Open, then press and hold the photo.");}}
+async function shareOne(p){if(working)return;try{say("Preparing "+fname(p)+"…");var r=await fetch(blobUrl(p.a));if(!r.ok)throw 0;var b=await r.blob(),f=new File([b],fname(p),{type:p.t||b.type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});say("");}else{say("");dlOne(p);}}
+ catch(e){if(e&&e.name==="AbortError"){say("");return;}say("Could not open the share sheet. Use Download instead.");}}
+async function dlZip(d){var list=dayPhotos(d);if(!list.length||!window.JSZip||!dl||working)return;
+ if(SB){var tot=list.reduce(function(a,p){return a+(p.sz||0);},0);if(tot>350*1048576){say("Day "+d+" is "+fmtSize(tot)+", too large to zip on a phone. Download the files one by one.");return;}}
+ working=true;
+ try{var z=new JSZip(),n=0;for(var i=0;i<list.length;i++){say("Packing "+(i+1)+" of "+list.length+"…");var r=await fetch(blobUrl(list[i].a));if(!r.ok)continue;z.file(fname(list[i],i),await r.blob());n++;}
+  if(!n)throw{};var b=await z.generateAsync({type:"blob",compression:"STORE"});await dl.save({filename:"NM-trip-day-"+d+".zip",data:b});say("Zip ready.");}
+ catch(e){say(e&&e.code==="declined"?"":"Could not make the zip. Download photos one by one.");}
+ working=false;renderPhotos();}
+async function removePhoto(p){confirmDel=null;if(working)return;working=true;
+ try{await assets.delete(p.a);if(p.th)await assets.delete(p.th);await db.doc("photos/"+p.id).delete();say("Removed.");refreshUsage();}
+ catch(e){say("Could not remove that file. Only the person who added it can.");}
+ working=false;renderPhotos();}
+
+function renderAll(){renderStats();renderNow();renderNear();renderDay();renderMap();renderMembers();renderPost();renderFeed();renderPhotos();renderBanners();}
+async function resolveNames(){if(!user||!user.profiles)return;var ids={};Object.keys(members).forEach(function(i){ids[i]=1;});feed.forEach(function(e){if(e.by)ids[e.by]=1;});photos.forEach(function(p){if(p.by)ids[p.by]=1;});albums.forEach(function(a){if(a.by)ids[a.by]=1;});if(st&&st.by)ids[st.by]=1;
+ var list=Object.keys(ids);if(!list.length)return;try{var ps=await user.profiles(list);list.forEach(function(i){var n=ps&&ps[i]&&ps[i].name;if(n)names[i]=n;});renderAll();}catch(e){}}
+
+/* boot */
+(function init(){var ph=phase();day=ph.p==="on"?ph.d:ph.p==="after"?27:19;
+ var srcs={};S.forEach(function(s){s.src.forEach(function(x){srcs[x[1]]=x[0];});});
+ var ul=$("srcs");Object.keys(srcs).forEach(function(u){ul.append(h("li",{},h("a",{href:u,target:"_blank",rel:"noopener noreferrer",text:srcs[u]})));});
+ pday=day;$("pick").addEventListener("change",onPick);if(SB)$("pick").setAttribute("accept","image/*,video/*,.heic,.heif,.mov,.m4v,.3gp,.mp4,.webm");$("lbx").addEventListener("click",lbClose);$("lb").addEventListener("click",function(e){if(e.target===$("lb"))lbClose();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("lb").hidden)lbClose();});
+ renderTabs();renderAll();setInterval(renderBanners,30000);
+ connect();})();
+
+async function connect(){
+ var timer=setTimeout(function(){if(!live)renderAll();},10000);
+ try{db=window.claude&&window.claude.use?await window.claude.use("db"):null;}catch(e){db=null;}
+ try{user=window.claude&&window.claude.use?await window.claude.use("user"):null;}catch(e){user=null;}
+ try{assets=window.claude&&window.claude.use?await window.claude.use("assets"):null;}catch(e){assets=null;}
+ try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null;}catch(e){dl=null;}
+ try{myId=user&&user.id?await user.id():null;}catch(e){myId=null;}
+ try{if(user&&user.can){var cw=await user.can("data.write");if(cw===false)canWrite=false;}}catch(e){}
+ clearTimeout(timer);renderAll();refreshUsage();if(!db)return;
+ try{
+  db.doc("trip/state").onSnapshot(function(s){live=true;st=s.exists?s.data():null;renderAll();resolveNames();});
+  db.collection("members").onSnapshot(function(q){live=true;members={};q.docs.forEach(function(d){members[d.id]=1;});renderAll();resolveNames();if(SB&&myId&&!members[myId]&&!autoJoined&&canWrite&&window.__myName){autoJoined=true;join();}});
+  db.collection("photos").orderBy("at","desc").limit(500).onSnapshot(function(q){live=true;photos=q.docs.map(function(d){var x=d.data();x.id=d.id;return x;});if(SB)setUsage();renderAll();resolveNames();});
+  db.collection("albums").orderBy("at","desc").limit(200).onSnapshot(function(q){live=true;albums=q.docs.map(function(d){var x=d.data();x.id=d.id;return x;});renderAll();resolveNames();});
+  db.collection("feed").orderBy("at","desc").limit(40).onSnapshot(function(q){live=true;var next=q.docs.map(function(d){var x=d.data();x.id=d.id;return x;});
+   if(seen===null){seen={};next.forEach(function(e){seen[e.id]=1;});var la=next.filter(function(e){return e.type==="alert";})[0];if(la&&Date.now()-la.at<3600000)latestAlert=la;}
+   else next.forEach(function(e){if(seen[e.id])return;seen[e.id]=1;if(e.by===myId)return;
+     toast(e.type==="alert"?nameOf(e.by)+": "+e.text:e.type==="photo"?nameOf(e.by)+" added "+e.n+" to the Day "+e.day+" folder":nameOf(e.by)+" checked in at "+(S[e.stop]?S[e.stop].n:"a stop"));
+     if(e.type==="alert")latestAlert=e;});
+   feed=next;renderAll();resolveNames();});
+ }catch(e){}
+}
+})();
+</script>
+</body>
+</html>
+"2026-12-20T17:00:00-07:00","River of Lights opens. Have your timed ticket ready.",3],
 ["2026-12-21T15:30:00-07:00","Work wraps. Head to the Tramway for sunset.",4],
 ["2026-12-22T15:00:00-07:00","Indian Pueblo Cultural Center closes at 5pm.",5],
 ["2026-12-23T16:00:00-07:00","Leave White Sands now for Carlsbad.",6],
