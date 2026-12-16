@@ -48,6 +48,7 @@ h1{font:700 clamp(46px,13vw,82px)/.9 var(--disp);text-transform:uppercase;margin
   <div class="stats" id="stats"></div>
 </header>
 <div class="stack" id="banners" aria-live="polite"></div>
+<div class="card greet" id="greet"><div class="gh"></div><p class="g2"></p><p class="g3"></p></div>
 
 <style>
 section{margin:28px 0}
@@ -146,6 +147,12 @@ svg.map{display:block;width:100%;height:auto;max-height:560px}
 .car{width:38px;height:38px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transform-origin:50% 50%;will-change:transform}
 .lpop b{font-weight:600}
 .lpop a{display:inline-block;margin-top:4px}
+.greet{margin:4px 0 0;background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.greet .gh{font:700 clamp(28px,8vw,40px)/1.02 var(--disp);text-transform:uppercase;text-wrap:balance}
+.greet .g2{margin:6px 0 0;font-size:17px;text-wrap:pretty}
+.greet .g3{margin:6px 0 0;font-size:14px;opacity:.92}
+.stag{padding:2px 10px;border-radius:999px;background:var(--acc);color:var(--onacc);font-size:13px;font-weight:600;white-space:nowrap}
+.stag.done{background:var(--line);color:var(--mut)}
 </style>
 <section id="mapsec" aria-labelledby="maph">
   <h2 id="maph">Route map</h2>
@@ -317,7 +324,7 @@ function showSheet(){
     var c=inp.value.trim(),n=nm.value.trim();
     if(!c||!n){msg.textContent="Enter the passcode and your name.";return;}
     go.disabled=true;msg.textContent="Checking…";var prev=code;code=c;
-    try{if(await check()){ls("nm_code",c);ls("nm_name",n);window.__myName=n;sheet.hidden=true;
+    try{if(await check()){ls("nm_code",c);ls("nm_name",n);window.__myName=n;ls("nm_welcome","1");try{window.dispatchEvent(new Event("nm-name"));}catch(e2){}sheet.hidden=true;
         if(reload){location.reload();return;}start();if(gateRes){gateRes(true);gateRes=null;}return;}
       code=prev;msg.textContent="That passcode is not right.";}
     catch(err){code=prev;msg.textContent="Could not reach the server. Check your connection and try again.";}
@@ -461,43 +468,85 @@ function dayRoute(dd){var ix=[];S.forEach(function(s,i){if(s.d===dd)ix.push(i);}
 function copyLink(u){try{navigator.clipboard.writeText(u).then(function(){toast("Link copied");},function(){toast("Copy is blocked here. Use the button instead.");});}catch(e){toast("Copy is blocked here. Use the button instead.");}}
 /* state */
 var assets=null,dl=null,photos=[],albums=[],albumUrl="",albumTitle="",pday=null,upMsg="",working=false,confirmDel=null,db=null,user=null,myId=null,st=null,members={},feed=[],names={},seen=null,dismissed={},near="here",day=null,busy=false,canWrite=true,live=false;
-function schedCur(){var ph=phase();if(ph.p==="before")return -1;if(ph.p==="after")return S.length-1;var c=-1;S.forEach(function(s,i){if(s.d<ph.d)c=i;});return c;}
-function getCur(){return st&&typeof st.cur==="number"?st.cur:schedCur();}
+/* ===== plan clock: times are estimates built from the plan's own times and the drive times, Mountain time =====
+   Friends' check-ins take over for 12 hours, or until the plan clock is ahead of them. */
+function T(d,hm){return Date.parse("2026-12-"+d+"T"+hm+":00-07:00");}
+var LEG=[null,
+ [T(19,"06:00"),T(19,"16:15")],[T(20,"06:10"),T(20,"06:25")],[T(20,"16:40"),T(20,"16:55")],[T(21,"15:45"),T(21,"16:15")],
+ [T(22,"15:00"),T(22,"15:00")],[T(23,"09:30"),T(23,"12:50")],[T(23,"16:00"),T(23,"18:55")],[T(24,"08:45"),T(24,"09:25")],
+ [T(24,"12:45"),T(24,"17:30")],[T(25,"08:30"),T(25,"09:40")],[T(26,"08:05"),T(26,"09:00")],[T(26,"12:15"),T(26,"13:15")],
+ [T(26,"16:15"),T(26,"16:30")],[T(27,"07:20"),T(27,"09:00")],[T(27,"10:00"),T(27,"19:40")]];
+var RET={10:[T(25,"13:00"),T(25,"14:05")]};
+var dayAuto=true;
+function fmtT(ms){return new Date(ms).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"});}
+function todayD(){var ph=phase();return ph.p==="on"?ph.d:null;}
+function daysToGo(){var n=new Date(),a=new Date(2026,11,19),d=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.round((a-d)/864e5);}
+function retState(i,now){var r=RET[i];if(!r||now<r[0])return null;return{fr:Math.min(1,(now-r[0])/(r[1]-r[0]))};}
+function planPos(now){var n=S.length;
+ if(now<LEG[1][0])return{i:0,mv:false,fr:0,pre:true};
+ for(var k=1;k<n;k++){var a=LEG[k][0],b=LEG[k][1];
+  if(now<a)return{i:k-1,mv:false,fr:0,ret:retState(k-1,now)};
+  if(now<b)return{i:k-1,mv:true,fr:(now-a)/(b-a)};}
+ return{i:n-1,mv:false,fr:0};}
+/* where the group is: {i: stop we are at or just left, mv: driving to i+1, fr: share of that drive, src, pre} */
+function eff(){var now=Date.now(),p=planPos(now),m=st&&typeof st.cur==="number"?st:null,E=null;
+ if(m){var mv=!!m.mv&&m.cur+1<S.length,mh=2*m.cur+(mv?1:0),ph=2*p.i+(p.mv?1:0);
+  if(now-m.at<432e5||ph<=mh){var fr=0;if(mv){var d=S[m.cur+1].mn*66000;fr=d?Math.min(.95,Math.max(0,(now-m.at)/d)):0;}
+   E={i:m.cur,mv:mv,fr:fr,src:"checkin",at:m.at};}}
+ if(!E){E=p;E.src="plan";}
+ return E;}
+function getCur(){var E=eff();return E.pre?-1:E.i;}
+function milesNow(E){if(E.pre)return 0;var i=E.i,m=0,k;
+ for(k=0;k<=i;k++)m+=S[k].mi;
+ for(k=0;k<i;k++)m+=S[k].back||0;
+ if(E.mv&&S[i+1])m+=(S[i].back||0)+Math.round(E.fr*S[i+1].mi);
+ else if(E.ret&&S[i].back)m+=Math.round(S[i].back*E.ret.fr);
+ return m;}
 var SB=!!window.__SB,SB_MAX=50*1024*1024,SB_CAP=1073741824,autoJoined=false;
 function blobUrl(id){return SB?window.__blob(id):"/_blob/"+id;}
 var SB_SHARE=false;try{SB_SHARE=!!(SB&&navigator.canShare&&navigator.canShare({files:[new File(["x"],"a.jpg",{type:"image/jpeg"})]}));}catch(e){}
 function nameOf(id){return names[id]||(id&&id===myId?"You":"A friend");}
-function milesDone(c){var m=0;for(var i=0;i<=c;i++)m+=S[i].mi+(S[i].back||0);return m;}
+function milesDone(c){return milesNow(eff());}
 
 /* header stats */
-function renderStats(){var ph=phase(),c=getCur(),el=$("stats");el.textContent="";
- var a=ph.p==="before"?[ph.days,ph.days===1?"day to go":"days to go"]:ph.p==="on"?["Day "+ph.n,"of 9"]:["Done","trip over"];
+function renderStats(){var E=eff(),ph=phase(),el=$("stats"),dg=daysToGo(),a;el.textContent="";
+ if(ph.p==="after"||(!E.pre&&E.i===S.length-1&&!E.mv))a=["Done","trip over"];
+ else if(E.pre)a=dg>0?[dg,dg===1?"day to go":"days to go"]:["Today","we leave Wichita"];
+ else a=["Day "+(ph.p==="on"?ph.n:1),"of 9"];
  el.append(h("span",{class:"chip"},h("b",{text:String(a[0])}),a[1]));
- el.append(h("span",{class:"chip"},h("b",{text:milesDone(c).toLocaleString()}),"of "+totalMi.toLocaleString()+" mi"));
+ el.append(h("span",{class:"chip"},h("b",{text:milesNow(E).toLocaleString()}),"of "+totalMi.toLocaleString()+" mi"));
  el.append(h("span",{class:"chip"},h("b",{text:String(Object.keys(members).length)}),"on the trip"));}
 
 /* now card */
 function badge(s){return h("span",{class:"ref",text:s.r});}
-function renderNow(){var c=getCur(),ph=phase(),box=$("nowcard");box.textContent="";
- var label=ph.p==="before"?"Starts Saturday, Dec 19":ph.p==="after"?"Trip complete":"Day "+ph.n+" of 9";
+function renderNow(){var E=eff(),ph=phase(),box=$("nowcard"),i=E.i,nx=S[i+1]||null,dg=daysToGo();box.textContent="";
+ var label=E.pre?(dg>0?"Starts Saturday, Dec 19 · "+dg+(dg===1?" day":" days")+" to go":"We leave today · Saturday, Dec 19"):ph.p==="after"?"Trip complete":ph.p==="on"?"Day "+ph.n+" of 9 · "+DAYS[ph.d].w:"Day 1 of 9";
  box.append(h("div",{class:"phase",text:label}));
- var cs=c>=0?S[c]:null,nx=S[c+1]||null;
- box.append(h("div",{class:"big"},cs?badge(cs):null,h("div",{class:"nm",text:cs?cs.n:"Not on the road yet"})));
- var who=st&&typeof st.cur==="number"?"Last check-in by "+nameOf(st.by)+", "+when(st.at):"Position follows the plan's dates until someone checks in.";
+ var retNow=!E.mv&&E.ret,shown=E.pre?null:E.mv?nx:S[i];
+ var title=E.pre?"Not on the road yet":E.mv?"On the way to "+nx.n:retNow?(E.ret.fr<1?"Driving back to Santa Fe":"Back in Santa Fe"):S[i].n;
+ box.append(h("div",{class:"big"},shown?badge(shown):null,h("div",{class:"nm",text:title})));
+ var who=E.src==="checkin"?"Last check-in by "+nameOf(st.by)+", "+when(st.at):E.pre?"The plan leaves Wichita about "+fmtT(LEG[1][0])+" MT. Position follows the plan's timing until someone checks in.":"Position follows the plan's timing until someone checks in.";
  box.append(h("p",{class:"sub",text:who}));
- var pct=Math.round(milesDone(c)/totalMi*100);
+ var mi=milesNow(E),pct=Math.round(mi/totalMi*100);
  box.append(h("div",{class:"bar",role:"progressbar","aria-valuenow":pct,"aria-valuemin":0,"aria-valuemax":100,"aria-label":"Trip progress"},h("i",{style:"width:"+pct+"%"})));
- box.append(h("div",{class:"note",text:milesDone(c).toLocaleString()+" of "+totalMi.toLocaleString()+" miles driven"}));
- if(nx){box.append(h("p",{class:"meta"},h("b",{text:"Next: "}),nx.r+" "+nx.n+" · "+(c<0?"":fmtLeg(nx)+" · ")+nx.t));}
+ box.append(h("div",{class:"note",text:mi.toLocaleString()+" of "+totalMi.toLocaleString()+" miles driven"}));
+ if(nx){
+  if(E.mv){var eta=E.src==="checkin"?E.at+nx.mn*66000:LEG[i+1][1];
+   box.append(h("p",{class:"meta"},h("b",{text:"Arriving: "}),nx.r+" "+nx.n+" · "+fmtLeg(nx)+" · "+(eta<Date.now()?"any minute now":"about "+fmtT(eta)+" MT")));}
+  else if(E.pre)box.append(h("p",{class:"meta"},h("b",{text:"Next: "}),"Leave Wichita about "+fmtT(LEG[1][0])+" MT · "+S[1].r+" "+S[1].n+" · "+fmtLeg(S[1])));
+  else box.append(h("p",{class:"meta"},h("b",{text:"Next: "}),nx.r+" "+nx.n+" · "+(nx.mi>0?fmtLeg(nx)+" · ":"")+nx.t+(LEG[i+1]&&LEG[i+1][0]!==LEG[i+1][1]?" · leave about "+fmtT(LEG[i+1][0])+" MT":"")));}
  else box.append(h("p",{class:"meta",text:"That was the last stop."}));
- var row=h("div",{class:"row"});
- var joined=myId&&members[myId];
- var b=h("button",{class:"btn",id:"checkin",disabled:!nx||!db||!joined||!canWrite||busy,onclick:function(){setCur(c+1);}},nx?(c<0?"We left Wichita":"We arrived at "+nx.n):"All done");
- row.append(b);
+ var row=h("div",{class:"row"}),joined=myId&&members[myId],lbl,go;
+ if(!nx){lbl="All done";go=null;}
+ else if(E.mv){lbl="We arrived at "+nx.n;go=function(){setCur(i+1,false);};}
+ else if(E.pre||i===0){lbl="We left Wichita";go=function(){setCur(0,true);};}
+ else if(nx.mi===0&&nx.mn===0){lbl="We are at "+nx.n;go=function(){setCur(i+1,false);};}
+ else{lbl="We left for "+nx.n;go=function(){setCur(i,true);};}
+ row.append(h("button",{class:"btn",id:"checkin",disabled:!nx||!db||!joined||!canWrite||busy,onclick:go||function(){}},lbl));
  if(nx)row.append(h("a",{class:"btn alt",href:gm("",[],nx.q),target:"_blank",rel:"noopener noreferrer"},"Navigate to next stop"));
- var sel=h("select",{id:"setpos","aria-label":"Set current stop",disabled:!db||!joined||!canWrite,onchange:function(e){var v=+e.target.value;if(v>=-1)setCur(v);}});
+ var sel=h("select",{id:"setpos","aria-label":"Set current stop",disabled:!db||!joined||!canWrite,onchange:function(e){var v=+e.target.value;if(v>=0)setCur(v,false);}});
  sel.append(h("option",{value:"x",text:"Fix position"}));
- S.forEach(function(s,i){sel.append(h("option",{value:i,text:s.r+" "+s.n}));});
+ S.forEach(function(s,k){sel.append(h("option",{value:k,text:s.r+" "+s.n}));});
  row.append(sel);box.append(row);
  var msg=!db?(SB?"Shared check-ins need the trip passcode. Tap Unlock shared features. The plan below still works.":"Shared check-ins need a signed-in claude.ai view of this page. The plan below still works."):!joined?"Join the trip below to check in and send alerts.":!canWrite?"You have view-only access, so check-ins are off. Ask the trip owner for edit access.":"";
  if(msg)box.append(h("p",{class:"note",text:msg}));}
@@ -508,28 +557,32 @@ function recsBlock(s){var box=h("div");if(s.way&&s.way.length){var g=h("div",{cl
   list.forEach(function(r){g.append(h("div",{class:"rec"},h("b",{text:r[1]+". "}),h("span",{text:r[2]}),r[3]?h("span",{class:"gen",text:"general"}):null));});box.append(g);});
  var q=encodeURIComponent(s.q);var links=h("div",{class:"links"},h("a",{href:"https://www.google.com/maps/search/?api=1&query="+q,target:"_blank",rel:"noopener noreferrer",text:"Open in Maps"}));
  s.src.forEach(function(x){links.append(h("a",{href:x[1],target:"_blank",rel:"noopener noreferrer",text:x[0]}));});box.append(links);return box;}
-function renderNear(){var c=getCur(),seg=$("nearseg"),box=$("nearcard");seg.textContent="";box.textContent="";
- var here=c>=0?S[c]:null,nxt=S[c+1]||null;if(near==="here"&&!here)near="next";if(near==="next"&&!nxt)near="here";
+function renderNear(){var E=eff(),i=E.i,seg=$("nearseg"),box=$("nearcard");seg.textContent="";box.textContent="";
+ var here=(E.pre||E.mv)?null:S[i],nxt=E.pre?S[0]:S[i+1]||null;if(near==="here"&&!here)near="next";if(near==="next"&&!nxt)near="here";
  if(here)seg.append(h("button",{"aria-pressed":String(near==="here"),onclick:function(){near="here";renderNear();}},"Here: "+here.n));
- if(nxt)seg.append(h("button",{"aria-pressed":String(near==="next"),onclick:function(){near="next";renderNear();}},"Next: "+nxt.n));
+ if(nxt)seg.append(h("button",{"aria-pressed":String(near==="next"),onclick:function(){near="next";renderNear();}},(E.mv?"Heading to: ":"Next: ")+nxt.n));
  var s=near==="here"?here:nxt;if(!s){box.append(h("p",{text:"No stop selected."}));return;}
  box.append(h("div",{class:"sh"},badge(s),h("div",{class:"nm",style:"font:700 24px/1.05 var(--disp);text-transform:uppercase",text:s.n}),h("span",{class:"when",text:s.t})));
  box.append(h("p",{class:"meta",text:s.a}));box.append(recsBlock(s));}
 
 /* day plan */
-function renderTabs(){var el=$("tabs");el.textContent="";Object.keys(DAYS).forEach(function(k){var d=+k;el.append(h("button",{"aria-pressed":String(day===d),"aria-label":DAYS[d].w+" Dec "+d,onclick:function(){day=d;renderTabs();renderDay();}},h("b",{text:String(d)}),h("small",{text:DAYS[d].w.slice(0,3)})));});}
-function renderDay(){var el=$("day"),D=DAYS[day],c=getCur();el.textContent="";
- el.append(h("div",{class:"dayhead"},h("strong",{text:D.w+", Dec "+day}),h("span",{text:D.hi+"°C / "+D.lo+"°C ("+f(D.hi)+"° / "+f(D.lo)+"°F)"}),h("span",{text:"Night: "+D.night})));
+function renderTabs(){var el=$("tabs"),td=todayD();el.textContent="";Object.keys(DAYS).forEach(function(k){var d=+k;el.append(h("button",{"aria-pressed":String(day===d),"aria-label":DAYS[d].w+" Dec "+d+(d===td?", today":""),onclick:function(){dayAuto=false;day=d;renderTabs();renderDay();renderGreet();}},h("b",{text:String(d)}),h("small",{text:d===td?"Today":DAYS[d].w.slice(0,3)})));});}
+function stopTag(i,E){if(E.pre)return i===0?"Up next":"";
+ if(E.mv){if(i<=E.i)return "Done";if(i===E.i+1)return "On the way";return i===E.i+2?"Up next":"";}
+ if(i<E.i)return "Done";if(i===E.i)return i===S.length-1?"Home":"Here now";return i===E.i+1?"Up next":"";}
+function renderDay(){var el=$("day"),D=DAYS[day],E=eff(),hereI=E.pre?-1:E.mv?E.i+1:E.i,td=todayD();el.textContent="";
+ el.append(h("div",{class:"dayhead"},h("strong",{text:D.w+", Dec "+day}),day===td?h("span",{class:"stag",text:"Today"}):null,h("span",{text:D.hi+"°C / "+D.lo+"°C ("+f(D.hi)+"° / "+f(D.lo)+"°F)"}),h("span",{text:"Night: "+D.night})));
  if(D.x)el.append(h("p",{class:"note",text:D.x}));
  el.append(h("p",{},h("a",{class:"btn alt",href:dayRoute(day),target:"_blank",rel:"noopener noreferrer"},"Open this day's route in Google Maps")));
  var rs=REM.filter(function(r){return +new Intl.DateTimeFormat("en-CA",{timeZone:TZ,day:"numeric"}).format(r.at)===day;});
  if(rs.length){var ul=h("ul",{class:"alerts","aria-label":"Alerts scheduled for this day"});rs.forEach(function(r){ul.append(h("li",{text:new Date(r.at).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})+" · "+r.t}));});el.append(ul);}
  S.forEach(function(s,i){if(s.d!==day)return;
-  var card=h("article",{class:"card stop"+(i===c?" here":"")},
-   h("div",{class:"sh"},badge(s),h("div",{class:"nm",text:s.n}),h("span",{class:"when",text:s.t})),
+  var tag=stopTag(i,E);
+  var card=h("article",{class:"card stop"+(i===hereI?" here":"")},
+   h("div",{class:"sh"},badge(s),h("div",{class:"nm",text:s.n}),h("span",{class:"when",text:s.t}),tag?h("span",{class:"stag"+(tag==="Done"?" done":""),text:tag}):null),
    h("p",{class:"meta",text:s.a+(i>0?" · "+fmtLeg(s)+" from the previous stop":"")}),
    s.note?h("p",{class:"meta",text:s.note}):null);
-  var dt=h("details",{},h("summary",{text:"Nearby recommendations"}),recsBlock(s));if(i===c||i===c+1)dt.setAttribute("open","");card.append(dt);el.append(card);});}
+  var dt=h("details",{},h("summary",{text:"Nearby recommendations"}),recsBlock(s));if(i===hereI||i===hereI+1)dt.setAttribute("open","");card.append(dt);el.append(card);});}
 
 /* map */
 var NS="http://www.w3.org/2000/svg";
@@ -581,7 +634,13 @@ function buildRoute(){
  for(var i=1;i<S.length;i++){
   MID[i-1].concat([L[S[i].l]]).forEach(function(p){var q=pts[pts.length-1];pts.push([p[0],p[1]]);cum.push(cum[cum.length-1]+hav(q,p));});
   stopIdx.push(pts.length-1);}
- RT={pts:pts,cum:cum,stopIdx:stopIdx,stopAt:stopIdx.map(function(k){return cum[k];}),len:cum[cum.length-1]};}
+ RT={pts:pts,cum:cum,stopIdx:stopIdx,stopAt:stopIdx.map(function(k){return cum[k];}),len:cum[cum.length-1]};
+ RT.backAt={};S.forEach(function(s,k){if(s.back&&k+1<S.length){var best=1e12,bi=stopIdx[k];for(var j=stopIdx[k];j<=stopIdx[k+1];j++){var d=hav(pts[j],L.sf);if(d<best){best=d;bi=j;}}RT.backAt[k]=cum[bi];}});}
+/* where the plan clock puts the car along the route */
+function planS(E){if(E.pre)return 0;var i=E.i,s=RT.stopAt[i],b=RT.backAt[i],s0=b!=null?b:s;
+ if(E.mv&&RT.stopAt[i+1]!=null)return s0+(RT.stopAt[i+1]-s0)*E.fr;
+ if(b!=null&&E.ret)return s+(b-s)*E.ret.fr;
+ return s;}
 function rpos(s){s=Math.max(0,Math.min(RT.len,s));var lo=0,hi=RT.cum.length-1;while(hi-lo>1){var m=(lo+hi)>>1;if(RT.cum[m]<=s)lo=m;else hi=m;}
  var a=RT.pts[lo],b=RT.pts[hi],d=RT.cum[hi]-RT.cum[lo],t=d?(s-RT.cum[lo])/d:0;return{lat:a[0]+(b[0]-a[0])*t,lng:a[1]+(b[1]-a[1])*t,i:lo};}
 function bearingAt(s){var p,q;if(s+400<=RT.len){p=rpos(s);q=rpos(s+400);}else{p=rpos(s-400);q=rpos(s);}
@@ -600,7 +659,7 @@ function minTxt(mn){mn=Math.max(1,Math.round(mn));return mn<60?mn+" min":Math.fl
 function etaMin(distM,idx){var s=S[idx],mph=s&&s.mi>0&&s.mn>0?s.mi/s.mn*60:45;mph=Math.max(25,Math.min(70,mph));return distM/1609.344/mph*60;}
 /* where is the car, and what is next? */
 function computeLive(){
- var c=getCur(),o={mode:"plan",s:c>=0?RT.stopAt[c]:0,next:c+1<S.length?c+1:-1,at:-1,off:0,dist:0,eta:0,straight:false};
+ var E=eff(),c=getCur(),o={mode:"plan",s:planS(E),next:c+1<S.length?c+1:-1,at:-1,off:0,dist:0,eta:0,straight:false};
  if(preview){o.mode="preview";o.s=preview.s;o.next=firstAhead(o.s);}
  else if(G){
   var lo=Math.max(c-1,0),hi=Math.min(c+3,S.length-1),w=snap(G.lat,G.lng,RT.stopIdx[lo],Math.max(RT.stopIdx[hi],RT.stopIdx[lo]+1)),g=snap(G.lat,G.lng,0,RT.pts.length-1),b=g.d+5000<w.d?g:w;
@@ -680,16 +739,16 @@ function liveUpdate(){
  Object.keys(LK.pins).forEach(function(k){var P=LK.pins[k],all=P.idxs.every(function(i){return RT.stopAt[i]<=o.s+TOL;}),cls=k===nextKey?"n":all?"d":"";
   var lab=S[(cls==="n"&&o.next>=0?o.next:P.idxs[0])].r,sig=cls+"|"+lab;if(sig!==P.sig){P.sig=sig;P.mk.setIcon(pinIcon(lab,cls));}});
  /* words */
- var nx=o.next>=0?S[o.next]:null,head,nextLine,c=getCur();
+ var nx=o.next>=0?S[o.next]:null,head,nextLine,c=getCur(),E=eff();
  if(o.mode==="gps"){head=o.at>=0?"At "+S[o.at].r+" "+S[o.at].n:"On the road";}
  else if(o.mode==="off"){head="You are away from the route";}
  else if(o.mode==="preview"){head="Preview drive";}
- else{head=c>=0?"Plan position: "+S[c].n:"The trip starts Dec 19 in Wichita";}
+ else{head=c<0?"The trip starts Dec 19 in Wichita":E.mv?"On the way to "+S[c+1].n:(E.ret&&E.ret.fr<1)?"Driving back to Santa Fe":"At "+S[c].n;}
  if(!nx)nextLine=o.mode==="off"?"The trip is over.":"That was the last stop.";
  else if(o.mode==="off")nextLine="Next on the plan: "+nx.r+" "+nx.n+" · about "+miTxt(o.dist)+" from you in a straight line";
- else if(o.mode==="plan")nextLine="Next: "+nx.r+" "+nx.n+(c>=0?" · "+miTxt(o.dist)+" along the route · about "+minTxt(o.eta):" · "+nx.t);
+ else if(o.mode==="plan")nextLine=(E.mv?"Heading to: ":"Next: ")+nx.r+" "+nx.n+(c>=0?" · "+miTxt(o.dist)+" along the route · about "+minTxt(o.eta):" · "+nx.t);
  else nextLine="Next: "+nx.r+" "+nx.n+" · "+miTxt(o.dist)+" to go · about "+minTxt(o.eta);
- if(o.mode==="off")nextLine+=". You are about "+miTxt(o.off)+" from the route, so the car waits at the plan's position"+(c>=0?": "+S[c].n:" in Wichita")+".";
+ if(o.mode==="off")nextLine+=". You are about "+miTxt(o.off)+" from the route, so the car waits at the plan's position"+(c<0?" in Wichita":E.mv?" on the way to "+S[c+1].n:": "+S[c].n)+".";
  setText(LIVE_UI.head,head);setText(LIVE_UI.next,nextLine);
  var gm2={idle:"Location is off. Tap Use my location to show where you are.",asking:"Asking for your location. Tap Allow if your phone asks.",
   on:"Location on"+(G&&G.acc?" · accurate to about "+(G.acc<1000?Math.round(G.acc)+" m":(G.acc/1000).toFixed(1)+" km"):""),
@@ -745,7 +804,7 @@ function renderPost(){var old=$("msg"),keep=old?old.value:"",box=$("postcard"),j
  box.append(h("p",{class:"note",text:ok?"Everyone with the page open sees it at once.":"Join the trip to send alerts."}));}
 function renderFeed(){var ul=$("feed");ul.textContent="";
  if(!feed.length){ul.append(h("li",{text:db?"No check-ins or alerts yet.":"The live feed appears when shared data is available."}));return;}
- feed.forEach(function(e){var s=S[e.stop],txt=e.type==="checkin"?nameOf(e.by)+" checked in at "+(s?s.n:"a stop"):e.type==="photo"?nameOf(e.by)+" added "+e.n+(e.n===1?" file":" files")+" to the Day "+e.day+" folder":nameOf(e.by)+": "+e.text;
+ feed.forEach(function(e){var s=S[e.stop],txt=e.type==="checkin"?(e.mv&&S[e.stop+1]?nameOf(e.by)+" left "+(s?s.n:"a stop")+" for "+S[e.stop+1].n:nameOf(e.by)+" checked in at "+(s?s.n:"a stop")):e.type==="photo"?nameOf(e.by)+" added "+e.n+(e.n===1?" file":" files")+" to the Day "+e.day+" folder":nameOf(e.by)+": "+e.text;
   ul.append(h("li",{},h("span",{class:"tag"+(e.type==="alert"?" a":""),text:e.type==="alert"?"Alert":e.type==="photo"?"Photos":"Check-in"}),txt,h("small",{text:when(e.at)})));});}
 
 /* banners and toasts */
@@ -757,11 +816,38 @@ function renderBanners(){var el=$("banners"),now=Date.now();el.textContent="";
   el.append(h("div",{class:"banner"},h("p",{},h("b",{text:new Date(r.at).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})+" · "}),r.t,h("small",{text:S[r.i]?S[r.i].n:""})),h("button",{onclick:function(){dismissed[k]=1;renderBanners();}},"Dismiss")));
   if(!dismissed["t"+k]){dismissed["t"+k]=1;toast(r.t);}});}
 
+/* greeting */
+var GN=["the road","Albuquerque","Balloon Fiesta Park","River of Lights","the Sandia Peak Tramway","an indoor day in Albuquerque","White Sands","Carlsbad","Carlsbad Caverns","Canyon Road in Santa Fe","skiing at Sandia Peak","Bandelier","Meow Wolf","La Luz de las Noches","the Rio Grande Gorge Bridge","home"];
+function listGN(a){var x=a.map(function(k){return GN[k];});return x.length<2?x.join(""):x.slice(0,-1).join(", ")+" and "+x[x.length-1];}
+function dayIdx(d){var r=[];S.forEach(function(s,i){if(s.d===d&&i>0&&i<S.length-1)r.push(i);});return r;}
+function greetName(){var n=window.__myName||"";try{n=n||localStorage.getItem("nm_name")||"";}catch(e){}return String(n).trim().slice(0,30);}
+function greetText(){
+ var E=eff(),ph=phase(),td=ph.p==="on"?ph.d:null,nm=greetName(),hr=new Date().getHours(),dg=daysToGo();
+ var hello=hr<5?"Hello":hr<12?"Good morning":hr<17?"Good afternoon":"Good evening";
+ var l1=hello+(nm?", "+nm:"")+"!",l2,l3,n;
+ var status=ph.p==="after"?"The trip is over.":E.pre?(dg>0?dg+(dg===1?" day":" days")+" to go.":"We leave today."):"Day "+(ph.p==="on"?ph.n:1)+" of 9.";
+ var picked=!dayAuto&&day!==td,idx=picked?dayIdx(day):[];
+ if(picked&&idx.length){
+  var wd=DAYS[day].w,past=ph.p==="after"||(td!==null&&day<td);
+  if(past){l2=wd+", Dec "+day+" is done: "+listGN(idx)+". Hope you loved "+GN[idx[idx.length-1]]+"!";l3="Day "+(day-18)+" · "+S[idx[0]].n;}
+  else{l2="On "+wd+", Dec "+day+": "+listGN(idx)+". "+(idx.length>1?"Are you excited for "+GN[idx[0]]+"?":"Are you excited?");l3="Day "+(day-18)+" · "+S[idx[0]].n+" · "+S[idx[0]].t;}
+  return[l1,l2,l3];}
+ n=E.pre?1:E.i+1;
+ if(ph.p==="after"||(!E.pre&&E.i===S.length-1&&!E.mv)){l2="You made it home. What was your favorite stop?";l3="Thanks for riding along.";}
+ else if(n>=S.length-1&&(E.mv||n===S.length-1)){l2=status+" Last stretch: home to Wichita.";l3="Drive safe. Check the road before you go.";}
+ else{l2=status+" "+(E.mv?"Next stop: "+GN[n]+". Are you excited?":"Are you excited for "+GN[n]+"?");
+  l3="Dec "+S[n].d+" · "+S[n].n+" · "+S[n].t;}
+ return[l1,l2,l3];}
+function renderGreet(){var b=$("greet");if(!b)return;var g=greetText(),k=["gh","g2","g3"];
+ k.forEach(function(c,j){var e=b.querySelector("."+c);if(e&&e.textContent!==g[j])e.textContent=g[j];});}
+function welcome(){var n=greetName(),f=null;try{f=localStorage.getItem("nm_welcome");}catch(e){}if(!f||!n)return;
+ try{localStorage.removeItem("nm_welcome");}catch(e){}renderGreet();var g=greetText();toast("Welcome, "+n+"! "+g[1]);}
+
 /* actions */
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 async function guard(fn){if(busy)return;busy=true;renderAll();try{await fn();}catch(e){toast("That did not save. Check your access and try again.");}busy=false;renderAll();}
 function join(){return guard(function(){return db.doc("members/"+myId).set(SB&&window.__myName?{joined:Date.now(),name:window.__myName}:{joined:Date.now()});});}
-function setCur(i){return guard(async function(){var at=Date.now();await db.doc("trip/state").set({cur:i,by:myId,at:at});if(i>=0)await db.doc("feed/"+uid()).set({type:"checkin",stop:i,by:myId,at:at});});}
+function setCur(i,mv){mv=!!mv;return guard(async function(){var at=Date.now();await db.doc("trip/state").set({cur:i,mv:mv,by:myId,at:at});if(i>=0)await db.doc("feed/"+uid()).set({type:"checkin",stop:i,mv:mv,by:myId,at:at});});}
 function postAlert(text){return guard(function(){return db.doc("feed/"+uid()).set({type:"alert",text:String(text).slice(0,140),by:myId,at:Date.now(),stop:getCur()});});}
 
 /* photos */
@@ -873,16 +959,24 @@ async function removePhoto(p){confirmDel=null;if(working)return;working=true;
  catch(e){say("Could not remove that file. Only the person who added it can.");}
  working=false;renderPhotos();}
 
-function renderAll(){renderStats();renderNow();renderNear();renderDay();renderMap();renderMembers();renderPost();renderFeed();renderPhotos();renderBanners();}
+function renderAll(){renderStats();renderGreet();renderNow();renderNear();renderDay();renderMap();renderMembers();renderPost();renderFeed();renderPhotos();renderBanners();}
 async function resolveNames(){if(!user||!user.profiles)return;var ids={};Object.keys(members).forEach(function(i){ids[i]=1;});feed.forEach(function(e){if(e.by)ids[e.by]=1;});photos.forEach(function(p){if(p.by)ids[p.by]=1;});albums.forEach(function(a){if(a.by)ids[a.by]=1;});if(st&&st.by)ids[st.by]=1;
  var list=Object.keys(ids);if(!list.length)return;try{var ps=await user.profiles(list);list.forEach(function(i){var n=ps&&ps[i]&&ps[i].name;if(n)names[i]=n;});renderAll();}catch(e){}}
 
 /* boot */
-(function init(){var ph=phase();day=ph.p==="on"?ph.d:ph.p==="after"?27:19;
+(function init(){var ph=phase();day=ph.p==="on"?ph.d:ph.p==="after"?27:19;dayAuto=true;
  var srcs={};S.forEach(function(s){s.src.forEach(function(x){srcs[x[1]]=x[0];});});
  var ul=$("srcs");Object.keys(srcs).forEach(function(u){ul.append(h("li",{},h("a",{href:u,target:"_blank",rel:"noopener noreferrer",text:srcs[u]})));});
  pday=day;$("pick").addEventListener("change",onPick);if(SB)$("pick").setAttribute("accept","image/*,video/*,.heic,.heif,.mov,.m4v,.3gp,.mp4,.webm");$("lbx").addEventListener("click",lbClose);$("lb").addEventListener("click",function(e){if(e.target===$("lb"))lbClose();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("lb").hidden)lbClose();});
  renderTabs();renderAll();setInterval(renderBanners,30000);
+ window.addEventListener("nm-name",welcome);welcome();
+ /* the page keeps up with the clock: new day, new leg, new miles, new greeting */
+ var lastSig="";function sig(){var E=eff(),ph=phase();return[E.i,E.mv,milesNow(E),ph.p,ph.d||0,daysToGo(),new Date().getHours(),E.src,E.ret?E.ret.fr>=1:0].join("|");}
+ lastSig=sig();
+ setInterval(function(){var s=sig();if(s===lastSig)return;lastSig=s;
+  if(dayAuto){var p=phase(),tg=p.p==="on"?p.d:p.p==="after"?27:19;if(day!==tg){var old=day;day=tg;if(pday===old)pday=tg;renderTabs();renderDay();renderPhotos();}}
+  renderStats();renderGreet();renderNear();renderDay();renderMap();renderBanners();
+  var a=document.activeElement,nc=$("nowcard");if(!(a&&nc&&nc.contains(a)))renderNow();},20000);
  connect();})();
 
 async function connect(){
@@ -902,7 +996,7 @@ async function connect(){
   db.collection("feed").orderBy("at","desc").limit(40).onSnapshot(function(q){live=true;var next=q.docs.map(function(d){var x=d.data();x.id=d.id;return x;});
    if(seen===null){seen={};next.forEach(function(e){seen[e.id]=1;});var la=next.filter(function(e){return e.type==="alert";})[0];if(la&&Date.now()-la.at<3600000)latestAlert=la;}
    else next.forEach(function(e){if(seen[e.id])return;seen[e.id]=1;if(e.by===myId)return;
-     toast(e.type==="alert"?nameOf(e.by)+": "+e.text:e.type==="photo"?nameOf(e.by)+" added "+e.n+" to the Day "+e.day+" folder":nameOf(e.by)+" checked in at "+(S[e.stop]?S[e.stop].n:"a stop"));
+     toast(e.type==="alert"?nameOf(e.by)+": "+e.text:e.type==="photo"?nameOf(e.by)+" added "+e.n+" to the Day "+e.day+" folder":(e.mv&&S[e.stop+1]?nameOf(e.by)+" left "+(S[e.stop]?S[e.stop].n:"a stop")+" for "+S[e.stop+1].n:nameOf(e.by)+" checked in at "+(S[e.stop]?S[e.stop].n:"a stop")));
      if(e.type==="alert")latestAlert=e;});
    feed=next;renderAll();resolveNames();});
  }catch(e){}
