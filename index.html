@@ -942,7 +942,7 @@ function bgParse(j,ts){var q=j&&j.query,al={},by={},out={};if(!q||!q.pages)retur
  (q.normalized||[]).forEach(function(x){al[x.from]=x.to;});(q.redirects||[]).forEach(function(x){al[x.from]=x.to;});
  q.pages.forEach(function(p){by[p.title]=p;});
  ts.forEach(function(t){var n=al[t]||t;n=al[n]||n;var p=by[n]||by[t];
-  if(!p||!p.thumbnail||!p.pageimage||!/^https:\/\/upload\.wikimedia\.org\//.test(p.thumbnail.source))return;
+  if(!p||!p.thumbnail||!p.pageimage||!/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(p.thumbnail.source))return;
   if(/\.(svg|gif)$/i.test(p.pageimage)||p.thumbnail.width<700)return;
   out[t]={u:p.thumbnail.source,f:p.pageimage};});
  return out;}
