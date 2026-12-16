@@ -153,6 +153,10 @@ svg.map{display:block;width:100%;height:auto;max-height:560px}
 .greet .g3{margin:6px 0 0;font-size:14px;opacity:.92}
 .stag{padding:2px 10px;border-radius:999px;background:var(--acc);color:var(--onacc);font-size:13px;font-weight:600;white-space:nowrap}
 .stag.done{background:var(--line);color:var(--mut)}
+.wxl{margin:6px 0 0;font-size:15px}
+.wxbad{display:inline-block;margin:2px 6px 2px 0;padding:1px 10px;border-radius:999px;background:var(--hot);color:#fff;font-size:13px;font-weight:600}
+.banner.wx{background:var(--hot);color:#fff}
+@media (prefers-color-scheme:dark){.wxbad,.banner.wx{color:#1B0A05}}
 </style>
 <section id="mapsec" aria-labelledby="maph">
   <h2 id="maph">Route map</h2>
@@ -204,6 +208,7 @@ svg.map{display:block;width:100%;height:auto;max-height:560px}
   </div>
   <div class="card" style="margin-top:12px">
     <h2 style="font-size:22px;margin-bottom:0">Live feed</h2>
+ <p class="note" style="margin:4px 0 0">Shows each member's latest 2 updates.</p>
     <ul class="feed" id="feed"></ul>
   </div>
 </section>
@@ -490,6 +495,7 @@ function planPos(now){var n=S.length;
  return{i:n-1,mv:false,fr:0};}
 /* where the group is: {i: stop we are at or just left, mv: driving to i+1, fr: share of that drive, src, pre} */
 function eff(){var now=Date.now(),p=planPos(now),m=st&&typeof st.cur==="number"?st:null,E=null;
+ if(m&&m.at<T(19,"00:00")&&now>=T(19,"00:00"))m=null;
  if(m){var mv=!!m.mv&&m.cur+1<S.length,mh=2*m.cur+(mv?1:0),ph=2*p.i+(p.mv?1:0);
   if(now-m.at<432e5||ph<=mh){var fr=0;if(mv){var d=S[m.cur+1].mn*66000;fr=d?Math.min(.95,Math.max(0,(now-m.at)/d)):0;}
    E={i:m.cur,mv:mv,fr:fr,src:"checkin",at:m.at};}}
@@ -525,11 +531,13 @@ function renderNow(){var E=eff(),ph=phase(),box=$("nowcard"),i=E.i,nx=S[i+1]||nu
  var retNow=!E.mv&&E.ret,shown=E.pre?null:E.mv?nx:S[i];
  var title=E.pre?"Not on the road yet":E.mv?"On the way to "+nx.n:retNow?(E.ret.fr<1?"Driving back to Santa Fe":"Back in Santa Fe"):S[i].n;
  box.append(h("div",{class:"big"},shown?badge(shown):null,h("div",{class:"nm",text:title})));
- var who=E.src==="checkin"?"Last check-in by "+nameOf(st.by)+", "+when(st.at):E.pre?"The plan leaves Wichita about "+fmtT(LEG[1][0])+" MT. Position follows the plan's timing until someone checks in.":"Position follows the plan's timing until someone checks in.";
+ var who=E.src==="checkin"?"Last check-in by "+nameOf(st.by)+", "+when(st.at)+". Reset to plan goes back to the schedule.":E.pre?"The plan leaves Wichita about "+fmtT(LEG[1][0])+" MT. Position follows the plan's timing until someone checks in.":"Position follows the plan's timing until someone checks in.";
  box.append(h("p",{class:"sub",text:who}));
  var mi=milesNow(E),pct=Math.round(mi/totalMi*100);
  box.append(h("div",{class:"bar",role:"progressbar","aria-valuenow":pct,"aria-valuemin":0,"aria-valuemax":100,"aria-label":"Trip progress"},h("i",{style:"width:"+pct+"%"})));
  box.append(h("div",{class:"note",text:mi.toLocaleString()+" of "+totalMi.toLocaleString()+" miles driven"}));
+ var wi=E.pre?0:E.mv?i+1:i,ws=S[wi],wdn=todayD()||ws.d,ww=wxFor(wi,wdn);
+ if(ww){var wf=wxFlags(ww);box.append(h("p",{class:"wxl"},h("b",{text:"Weather at "+ws.n+(todayD()?" today: ":" on Dec "+wdn+": ")}),wxLine(ww),wf.length?" ":null,wf.map(function(x){return h("span",{class:"wxbad",text:x.t});})));}
  if(nx){
   if(E.mv){var eta=E.src==="checkin"?E.at+nx.mn*66000:LEG[i+1][1];
    box.append(h("p",{class:"meta"},h("b",{text:"Arriving: "}),nx.r+" "+nx.n+" · "+fmtLeg(nx)+" · "+(eta<Date.now()?"any minute now":"about "+fmtT(eta)+" MT")));}
@@ -547,6 +555,8 @@ function renderNow(){var E=eff(),ph=phase(),box=$("nowcard"),i=E.i,nx=S[i+1]||nu
  var sel=h("select",{id:"setpos","aria-label":"Set current stop",disabled:!db||!joined||!canWrite,onchange:function(e){var v=+e.target.value;if(v>=0)setCur(v,false);}});
  sel.append(h("option",{value:"x",text:"Fix position"}));
  S.forEach(function(s,k){sel.append(h("option",{value:k,text:s.r+" "+s.n}));});
+ var ovr=E.src==="checkin",offDay=!dayAuto&&day!==autoDay();
+ if(ovr||offDay)row.append(h("button",{class:"btn alt",id:"reset",disabled:busy||(ovr&&(!db||!canWrite)),onclick:resetPlan},ovr?"Reset to plan":"Back to today"));
  row.append(sel);box.append(row);
  var msg=!db?(SB?"Shared check-ins need the trip passcode. Tap Unlock shared features. The plan below still works.":"Shared check-ins need a signed-in claude.ai view of this page. The plan below still works."):!joined?"Join the trip below to check in and send alerts.":!canWrite?"You have view-only access, so check-ins are off. Ask the trip owner for edit access.":"";
  if(msg)box.append(h("p",{class:"note",text:msg}));}
@@ -566,12 +576,15 @@ function renderNear(){var E=eff(),i=E.i,seg=$("nearseg"),box=$("nearcard");seg.t
  box.append(h("p",{class:"meta",text:s.a}));box.append(recsBlock(s));}
 
 /* day plan */
-function renderTabs(){var el=$("tabs"),td=todayD();el.textContent="";Object.keys(DAYS).forEach(function(k){var d=+k;el.append(h("button",{"aria-pressed":String(day===d),"aria-label":DAYS[d].w+" Dec "+d+(d===td?", today":""),onclick:function(){dayAuto=false;day=d;renderTabs();renderDay();renderGreet();}},h("b",{text:String(d)}),h("small",{text:d===td?"Today":DAYS[d].w.slice(0,3)})));});}
+function renderTabs(){var el=$("tabs"),td=todayD();el.textContent="";Object.keys(DAYS).forEach(function(k){var d=+k;el.append(h("button",{"aria-pressed":String(day===d),"aria-label":DAYS[d].w+" Dec "+d+(d===td?", today":""),onclick:function(){dayAuto=false;day=d;renderTabs();renderDay();renderGreet();renderNow();}},h("b",{text:String(d)}),h("small",{text:d===td?"Today":DAYS[d].w.slice(0,3)})));});}
 function stopTag(i,E){if(E.pre)return i===0?"Up next":"";
  if(E.mv){if(i<=E.i)return "Done";if(i===E.i+1)return "On the way";return i===E.i+2?"Up next":"";}
  if(i<E.i)return "Done";if(i===E.i)return i===S.length-1?"Home":"Here now";return i===E.i+1?"Up next":"";}
 function renderDay(){var el=$("day"),D=DAYS[day],E=eff(),hereI=E.pre?-1:E.mv?E.i+1:E.i,td=todayD();el.textContent="";
- el.append(h("div",{class:"dayhead"},h("strong",{text:D.w+", Dec "+day}),day===td?h("span",{class:"stag",text:"Today"}):null,h("span",{text:D.hi+"°C / "+D.lo+"°C ("+f(D.hi)+"° / "+f(D.lo)+"°F)"}),h("span",{text:"Night: "+D.night})));
+ var wxd=wxDay(day);
+ el.append(h("div",{class:"dayhead"},h("strong",{text:D.w+", Dec "+day}),day===td?h("span",{class:"stag",text:"Today"}):null,h("span",{text:wxd?wxTemp(wxd):D.hi+"°C / "+D.lo+"°C ("+f(D.hi)+"° / "+f(D.lo)+"°F)"}),h("span",{text:"Night: "+D.night})));
+ if(wxd&&wxd.fl.length)el.append(h("p",{class:"wxl"},wxd.fl.map(function(x){return h("span",{class:"wxbad",text:x.t});})));
+ el.append(h("p",{class:"note",text:wxd?"Live forecast from Open-Meteo, updated "+fmtT(WX.at)+" MT. It can change, so check again before you leave.":"The live forecast is not available for this day, so these are the plan's estimates."}));
  if(D.x)el.append(h("p",{class:"note",text:D.x}));
  el.append(h("p",{},h("a",{class:"btn alt",href:dayRoute(day),target:"_blank",rel:"noopener noreferrer"},"Open this day's route in Google Maps")));
  var rs=REM.filter(function(r){return +new Intl.DateTimeFormat("en-CA",{timeZone:TZ,day:"numeric"}).format(r.at)===day;});
@@ -581,7 +594,7 @@ function renderDay(){var el=$("day"),D=DAYS[day],E=eff(),hereI=E.pre?-1:E.mv?E.i
   var card=h("article",{class:"card stop"+(i===hereI?" here":"")},
    h("div",{class:"sh"},badge(s),h("div",{class:"nm",text:s.n}),h("span",{class:"when",text:s.t}),tag?h("span",{class:"stag"+(tag==="Done"?" done":""),text:tag}):null),
    h("p",{class:"meta",text:s.a+(i>0?" · "+fmtLeg(s)+" from the previous stop":"")}),
-   s.note?h("p",{class:"meta",text:s.note}):null);
+   s.note?h("p",{class:"meta",text:s.note}):null,stopWx(i,s.d));
   var dt=h("details",{},h("summary",{text:"Nearby recommendations"}),recsBlock(s));if(i===hereI||i===hereI+1)dt.setAttribute("open","");card.append(dt);el.append(card);});}
 
 /* map */
@@ -802,19 +815,78 @@ function renderPost(){var old=$("msg"),keep=old?old.value:"",box=$("postcard"),j
  var inp=h("input",{id:"msg",type:"text",maxlength:"140","aria-label":"Alert message",placeholder:"Write a short message",disabled:!ok});inp.value=keep;
  box.append(h("form",{class:"frm",onsubmit:function(e){e.preventDefault();var v=inp.value.trim();if(v){postAlert(v);inp.value="";}}},inp,h("button",{class:"btn",type:"submit",disabled:!ok},"Send")));
  box.append(h("p",{class:"note",text:ok?"Everyone with the page open sees it at once.":"Join the trip to send alerts."}));}
-function renderFeed(){var ul=$("feed");ul.textContent="";
- if(!feed.length){ul.append(h("li",{text:db?"No check-ins or alerts yet.":"The live feed appears when shared data is available."}));return;}
- feed.forEach(function(e){var s=S[e.stop],txt=e.type==="checkin"?(e.mv&&S[e.stop+1]?nameOf(e.by)+" left "+(s?s.n:"a stop")+" for "+S[e.stop+1].n:nameOf(e.by)+" checked in at "+(s?s.n:"a stop")):e.type==="photo"?nameOf(e.by)+" added "+e.n+(e.n===1?" file":" files")+" to the Day "+e.day+" folder":nameOf(e.by)+": "+e.text;
-  ul.append(h("li",{},h("span",{class:"tag"+(e.type==="alert"?" a":""),text:e.type==="alert"?"Alert":e.type==="photo"?"Photos":"Check-in"}),txt,h("small",{text:when(e.at)})));});}
+function feedView(){var cnt={},out=[];
+ feed.slice().sort(function(a,b){return b.at-a.at;}).forEach(function(e){var k=e.by||"?",cap=k==="wx"?3:2;cnt[k]=(cnt[k]||0)+1;if(cnt[k]<=cap)out.push(e);});
+ return out;}
+function renderFeed(){var ul=$("feed"),fv=feedView();ul.textContent="";
+ if(!fv.length){ul.append(h("li",{text:db?"No check-ins or alerts yet.":"The live feed appears when shared data is available."}));return;}
+ fv.forEach(function(e){var s=S[e.stop],txt=e.type==="weather"?e.text:e.type==="checkin"?(e.mv&&S[e.stop+1]?nameOf(e.by)+" left "+(s?s.n:"a stop")+" for "+S[e.stop+1].n:nameOf(e.by)+" checked in at "+(s?s.n:"a stop")):e.type==="photo"?nameOf(e.by)+" added "+e.n+(e.n===1?" file":" files")+" to the Day "+e.day+" folder":nameOf(e.by)+": "+e.text,hot=e.type==="alert"||e.type==="weather";
+  ul.append(h("li",{},h("span",{class:"tag"+(hot?" a":""),text:e.type==="alert"?"Alert":e.type==="weather"?"Weather":e.type==="photo"?"Photos":"Check-in"}),txt,h("small",{text:when(e.at)})));});}
 
 /* banners and toasts */
 function toast(msg){var t=h("div",{style:"pointer-events:auto;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:520px;box-shadow:0 4px 18px rgba(0,0,0,.3)",text:msg});$("toasts").append(t);try{if(navigator.vibrate)navigator.vibrate(120);}catch(e){}setTimeout(function(){t.remove();},8000);}
 var latestAlert=null;
 function renderBanners(){var el=$("banners"),now=Date.now();el.textContent="";
  if(latestAlert&&!dismissed[latestAlert.id])el.append(h("div",{class:"banner alert",role:"alert"},h("p",{},h("b",{text:nameOf(latestAlert.by)+": "}),latestAlert.text,h("small",{text:when(latestAlert.at)})),h("button",{onclick:function(){dismissed[latestAlert.id]=1;renderBanners();}},"Dismiss")));
+ var wxi=wxItems();if(wxi.length){var wk="wxb:"+wxi.map(function(it){return it.d+"/"+it.i+"/"+it.fl.map(function(x){return x.k;}).join("+");}).join("|");
+  if(!dismissed[wk])el.append(h("div",{class:"banner wx",role:"alert"},h("p",{},h("b",{text:"Weather heads-up"}),wxi.slice(0,3).map(function(it){return h("small",{text:DAYS[it.d].w.slice(0,3)+" Dec "+it.d+", "+S[it.i].n+": "+it.fl.map(function(x){return x.t;}).join(". ")});})),h("button",{onclick:function(){dismissed[wk]=1;renderBanners();}},"Dismiss")));}
  REM.forEach(function(r){var k="r"+r.at;if(dismissed[k]||now<r.at-3600000||now>r.at+1800000)return;
   el.append(h("div",{class:"banner"},h("p",{},h("b",{text:new Date(r.at).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})+" · "}),r.t,h("small",{text:S[r.i]?S[r.i].n:""})),h("button",{onclick:function(){dismissed[k]=1;renderBanners();}},"Dismiss")));
   if(!dismissed["t"+k]){dismissed["t"+k]=1;toast(r.t);}});}
+
+/* ===== weather: live forecast per stop from Open-Meteo (no key). The plan's own numbers are the fallback. ===== */
+var WX={loc:{},at:0,ok:false,sig:""};
+var WXC={0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Rain showers",81:"Rain showers",82:"Heavy showers",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorm",96:"Thunderstorm, hail",99:"Thunderstorm, hail"};
+function wxKeys(){var k={};S.forEach(function(s){k[s.l]=1;});return Object.keys(k);}
+function wxUrl(keys){return "https://api.open-meteo.com/v1/forecast?latitude="+keys.map(function(k){return L[k][0];}).join(",")+"&longitude="+keys.map(function(k){return L[k][1];}).join(",")+"&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_gusts_10m_max&timezone=auto&past_days=7&forecast_days=16";}
+function wxParse(j,keys){var arr=Array.isArray(j)?j:[j],loc={};
+ arr.forEach(function(r,i){var d=r&&r.daily;if(!d||!d.time||!keys[i])return;var m={};
+  d.time.forEach(function(t,n){var hi=d.temperature_2m_max[n],lo=d.temperature_2m_min[n];if(hi==null||lo==null)return;
+   m[t]={hi:hi,lo:lo,pr:d.precipitation_sum[n]||0,sn:d.snowfall_sum[n]||0,g:d.wind_gusts_10m_max[n]||0,c:d.weather_code[n]};});
+  loc[keys[i]]=m;});
+ return loc;}
+function wxCache(){try{var c=JSON.parse(localStorage.getItem("nm_wx")||"null");if(c&&c.loc&&Date.now()-c.at<216e5){WX={loc:c.loc,at:c.at,ok:true,sig:JSON.stringify(c.loc)};}}catch(e){}}
+async function wxLoad(){var keys=wxKeys();
+ try{var r=await fetch(wxUrl(keys));if(!r.ok)throw new Error("wx "+r.status);var loc=wxParse(await r.json(),keys);
+  if(!Object.keys(loc).length)throw new Error("wx empty");
+  var sig=JSON.stringify(loc),chg=sig!==WX.sig||!WX.ok;WX={loc:loc,at:Date.now(),ok:true,sig:sig};
+  try{localStorage.setItem("nm_wx",JSON.stringify({at:WX.at,loc:loc}));}catch(e){}
+  if(chg){renderNow();renderDay();renderBanners();}
+  wxNotify();}
+ catch(e){try{if(window.console)console.warn("weather unavailable",e);}catch(x){}}}
+function wxFor(i,d){var m=WX.loc[S[i].l];return m?(m["2026-12-"+(d<10?"0":"")+d]||null):null;}
+function mph(k){return Math.round(k*0.621371);}
+function inch(cm){return Math.round(cm/2.54*10)/10;}
+function inMm(mm){return Math.round(mm/25.4*100)/100;}
+function tF(c){return Math.round(c*9/5+32);}
+function wxTemp(w){return Math.round(w.hi)+"°C / "+Math.round(w.lo)+"°C ("+tF(w.hi)+"° / "+tF(w.lo)+"°F)";}
+function wxLine(w){return (WXC[w.c]||"Forecast")+", "+wxTemp(w)+(w.sn>=0.5?", snow "+inch(w.sn)+" in":w.pr>=1?", rain "+inMm(w.pr)+" in":"")+(w.g>=30?", gusts "+mph(w.g)+" mph":"");}
+function wxFlags(w){var o=[],sn=w.sn||0,c=w.c;
+ if(sn>=1)o.push({k:"snow",t:(sn>=5?"Heavy snow":"Snow")+" likely, about "+inch(sn)+" in"});
+ if(c===56||c===57||c===66||c===67)o.push({k:"ice",t:"Freezing rain or drizzle, watch for ice"});
+ if(w.g>=56)o.push({k:"wind",t:(w.g>=80?"Damaging wind":"Strong wind")+", gusts to "+mph(w.g)+" mph"});
+ if(c>=95)o.push({k:"storm",t:"Thunderstorms possible"});
+ if(w.pr>=12&&sn<1)o.push({k:"rain",t:"Heavy rain, about "+inMm(w.pr)+" in"});
+ if(w.lo<=-15)o.push({k:"cold",t:"Extreme cold, low "+tF(w.lo)+"°F"});
+ if(w.hi>=38)o.push({k:"heat",t:"Extreme heat, high "+tF(w.hi)+"°F"});
+ return o;}
+function wxDay(d){var hi=null,lo=null,fl=[],n=0,seen2={};
+ S.forEach(function(s,i){if(s.d!==d)return;var w=wxFor(i,d);if(!w)return;n++;hi=hi==null?w.hi:Math.max(hi,w.hi);lo=lo==null?w.lo:Math.min(lo,w.lo);
+  wxFlags(w).forEach(function(x){if(!seen2[x.k]){seen2[x.k]=1;fl.push(x);}});});
+ return n?{hi:hi,lo:lo,fl:fl}:null;}
+function stopWx(i,d){var w=wxFor(i,d);if(!w)return null;var fl=wxFlags(w);
+ return h("p",{class:"wxl"},h("b",{text:"Weather: "}),wxLine(w),fl.length?" ":null,fl.map(function(x){return h("span",{class:"wxbad",text:x.t});}));}
+/* bad weather for the next few days: shown to everyone, and posted once to the shared feed for members */
+function wxWin(d){var p=mtParts(),t0=Date.UTC(p[0],p[1]-1,p[2]),df=(Date.UTC(2026,11,d)-t0)/864e5;return df>=0&&df<=3;}
+function wxItems(){var o=[];if(!WX.ok)return o;
+ S.forEach(function(s,i){if(!wxWin(s.d))return;var w=wxFor(i,s.d);if(!w)return;var fl=wxFlags(w);if(fl.length)o.push({i:i,d:s.d,fl:fl});});
+ return o;}
+function wxText(it){return "Weather heads-up, "+DAYS[it.d].w.slice(0,3)+" Dec "+it.d+", "+S[it.i].n+": "+it.fl.map(function(x){return x.t;}).join(". ")+". Check the road before you go.";}
+var wxPosting={};
+function wxNotify(){if(!db||!live||!canWrite||!myId||!members[myId]||seen===null)return;
+ wxItems().forEach(function(it){var id="wx-d"+it.d+"-s"+it.i+"-"+it.fl.map(function(x){return x.k;}).join("-");
+  if(wxPosting[id]||feed.some(function(e){return e.id===id;}))return;wxPosting[id]=1;
+  Promise.resolve(db.doc("feed/"+id).set({type:"weather",text:wxText(it).slice(0,240),by:"wx",at:Date.now(),stop:it.i,day:it.d})).catch(function(){delete wxPosting[id];});});}
 
 /* greeting */
 var GN=["the road","Albuquerque","Balloon Fiesta Park","River of Lights","the Sandia Peak Tramway","an indoor day in Albuquerque","White Sands","Carlsbad","Carlsbad Caverns","Canyon Road in Santa Fe","skiing at Sandia Peak","Bandelier","Meow Wolf","La Luz de las Noches","the Rio Grande Gorge Bridge","home"];
@@ -848,6 +920,10 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 async function guard(fn){if(busy)return;busy=true;renderAll();try{await fn();}catch(e){toast("That did not save. Check your access and try again.");}busy=false;renderAll();}
 function join(){return guard(function(){return db.doc("members/"+myId).set(SB&&window.__myName?{joined:Date.now(),name:window.__myName}:{joined:Date.now()});});}
 function setCur(i,mv){mv=!!mv;return guard(async function(){var at=Date.now();await db.doc("trip/state").set({cur:i,mv:mv,by:myId,at:at});if(i>=0)await db.doc("feed/"+uid()).set({type:"checkin",stop:i,mv:mv,by:myId,at:at});});}
+function autoDay(){var p=phase();return p.p==="on"?p.d:p.p==="after"?27:19;}
+function resetPlan(){var old=day;dayAuto=true;day=autoDay();if(pday===old)pday=day;renderTabs();
+ if(eff().src==="checkin"&&db&&canWrite)return guard(async function(){var at=Date.now();await db.doc("trip/state").set({cur:null,mv:false,by:myId,at:at,reset:true});st={cur:null,mv:false,by:myId,at:at,reset:true};toast("Back on the plan.");});
+ renderAll();}
 function postAlert(text){return guard(function(){return db.doc("feed/"+uid()).set({type:"alert",text:String(text).slice(0,140),by:myId,at:Date.now(),stop:getCur()});});}
 
 /* photos */
@@ -959,17 +1035,19 @@ async function removePhoto(p){confirmDel=null;if(working)return;working=true;
  catch(e){say("Could not remove that file. Only the person who added it can.");}
  working=false;renderPhotos();}
 
-function renderAll(){renderStats();renderGreet();renderNow();renderNear();renderDay();renderMap();renderMembers();renderPost();renderFeed();renderPhotos();renderBanners();}
-async function resolveNames(){if(!user||!user.profiles)return;var ids={};Object.keys(members).forEach(function(i){ids[i]=1;});feed.forEach(function(e){if(e.by)ids[e.by]=1;});photos.forEach(function(p){if(p.by)ids[p.by]=1;});albums.forEach(function(a){if(a.by)ids[a.by]=1;});if(st&&st.by)ids[st.by]=1;
+function renderAll(){renderStats();renderGreet();renderNow();renderNear();renderDay();renderMap();renderMembers();renderPost();renderFeed();renderPhotos();renderBanners();wxNotify();}
+async function resolveNames(){if(!user||!user.profiles)return;var ids={};Object.keys(members).forEach(function(i){ids[i]=1;});feed.forEach(function(e){if(e.by&&e.by!=="wx")ids[e.by]=1;});photos.forEach(function(p){if(p.by)ids[p.by]=1;});albums.forEach(function(a){if(a.by)ids[a.by]=1;});if(st&&st.by)ids[st.by]=1;
  var list=Object.keys(ids);if(!list.length)return;try{var ps=await user.profiles(list);list.forEach(function(i){var n=ps&&ps[i]&&ps[i].name;if(n)names[i]=n;});renderAll();}catch(e){}}
 
 /* boot */
 (function init(){var ph=phase();day=ph.p==="on"?ph.d:ph.p==="after"?27:19;dayAuto=true;
  var srcs={};S.forEach(function(s){s.src.forEach(function(x){srcs[x[1]]=x[0];});});
  var ul=$("srcs");Object.keys(srcs).forEach(function(u){ul.append(h("li",{},h("a",{href:u,target:"_blank",rel:"noopener noreferrer",text:srcs[u]})));});
+ ul.append(h("li",{},h("a",{href:"https://open-meteo.com/",target:"_blank",rel:"noopener noreferrer",text:"Weather data by Open-Meteo.com"})));
  pday=day;$("pick").addEventListener("change",onPick);if(SB)$("pick").setAttribute("accept","image/*,video/*,.heic,.heif,.mov,.m4v,.3gp,.mp4,.webm");$("lbx").addEventListener("click",lbClose);$("lb").addEventListener("click",function(e){if(e.target===$("lb"))lbClose();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("lb").hidden)lbClose();});
- renderTabs();renderAll();setInterval(renderBanners,30000);
+ names.wx="Weather";wxCache();renderTabs();renderAll();setInterval(renderBanners,30000);
  window.addEventListener("nm-name",welcome);welcome();
+ wxLoad();setInterval(wxLoad,18e5);document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-WX.at>12e5)wxLoad();});
  /* the page keeps up with the clock: new day, new leg, new miles, new greeting */
  var lastSig="";function sig(){var E=eff(),ph=phase();return[E.i,E.mv,milesNow(E),ph.p,ph.d||0,daysToGo(),new Date().getHours(),E.src,E.ret?E.ret.fr>=1:0].join("|");}
  lastSig=sig();
@@ -993,10 +1071,10 @@ async function connect(){
   db.collection("members").onSnapshot(function(q){live=true;members={};q.docs.forEach(function(d){members[d.id]=1;});renderAll();resolveNames();if(SB&&myId&&!members[myId]&&!autoJoined&&canWrite&&window.__myName){autoJoined=true;join();}});
   db.collection("photos").orderBy("at","desc").limit(500).onSnapshot(function(q){live=true;photos=q.docs.map(function(d){var x=d.data();x.id=d.id;return x;});if(SB)setUsage();renderAll();resolveNames();});
   db.collection("albums").orderBy("at","desc").limit(200).onSnapshot(function(q){live=true;albums=q.docs.map(function(d){var x=d.data();x.id=d.id;return x;});renderAll();resolveNames();});
-  db.collection("feed").orderBy("at","desc").limit(40).onSnapshot(function(q){live=true;var next=q.docs.map(function(d){var x=d.data();x.id=d.id;return x;});
+  db.collection("feed").orderBy("at","desc").limit(300).onSnapshot(function(q){live=true;var next=q.docs.map(function(d){var x=d.data();x.id=d.id;return x;});
    if(seen===null){seen={};next.forEach(function(e){seen[e.id]=1;});var la=next.filter(function(e){return e.type==="alert";})[0];if(la&&Date.now()-la.at<3600000)latestAlert=la;}
    else next.forEach(function(e){if(seen[e.id])return;seen[e.id]=1;if(e.by===myId)return;
-     toast(e.type==="alert"?nameOf(e.by)+": "+e.text:e.type==="photo"?nameOf(e.by)+" added "+e.n+" to the Day "+e.day+" folder":(e.mv&&S[e.stop+1]?nameOf(e.by)+" left "+(S[e.stop]?S[e.stop].n:"a stop")+" for "+S[e.stop+1].n:nameOf(e.by)+" checked in at "+(S[e.stop]?S[e.stop].n:"a stop")));
+     toast(e.type==="weather"?e.text:e.type==="alert"?nameOf(e.by)+": "+e.text:e.type==="photo"?nameOf(e.by)+" added "+e.n+" to the Day "+e.day+" folder":(e.mv&&S[e.stop+1]?nameOf(e.by)+" left "+(S[e.stop]?S[e.stop].n:"a stop")+" for "+S[e.stop+1].n:nameOf(e.by)+" checked in at "+(S[e.stop]?S[e.stop].n:"a stop")));
      if(e.type==="alert")latestAlert=e;});
    feed=next;renderAll();resolveNames();});
  }catch(e){}
