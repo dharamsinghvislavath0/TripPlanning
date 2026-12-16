@@ -26,6 +26,7 @@ h2{font:700 28px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.02em;m
 </style>
 </head>
 <body>
+<div id="bgA" aria-hidden="true"></div><div id="bgB" aria-hidden="true"></div><div id="bgwash" aria-hidden="true"></div>
 <div class="wrap">
 
 <style>
@@ -217,10 +218,50 @@ svg.map{display:block;width:100%;height:auto;max-height:560px}
 footer{font-size:14px;color:var(--mut)}
 footer ul{padding-left:18px;margin:6px 0}
 </style>
+<style id="glass">
+/* ===== glass: frosted panels over a photo of where we are ===== */
+#bgA,#bgB,#bgwash{position:fixed;inset:0;pointer-events:none}
+#bgA,#bgB{z-index:-2;background:center/cover no-repeat;opacity:0;transition:opacity 1.4s ease}
+#bgA.on,#bgB.on{opacity:1}
+body.night #bgA.on,body.night #bgB.on{filter:brightness(.74) saturate(1.08)}
+#bgwash{z-index:-1;background:var(--g-wash)}
+:root{--g-fall:linear-gradient(155deg,#cde4e6 0%,#efe2cc 55%,#e4c7b0 100%);--g-wash:rgba(255,255,255,.26);--g-bg:rgba(255,255,255,.8);--g-in:rgba(255,255,255,.6);--g-bd:rgba(255,255,255,.72);--g-hi:rgba(255,255,255,.85);--g-line:rgba(19,35,43,.16);--g-sh:0 10px 34px rgba(8,28,36,.2);--g-sheet:rgba(255,255,255,.93);--g-solid:rgba(255,255,255,.96);--g-blur:blur(22px) saturate(160%);--mut:#364851;--acc:#05575F;--line:rgba(19,35,43,.18);--card:rgba(255,255,255,.58);--greet:rgba(7,102,112,.93)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--g-fall:linear-gradient(155deg,#0a181e,#16262c 55%,#241d19);--g-wash:rgba(6,14,18,.5);--g-bg:rgba(14,26,32,.66);--g-in:rgba(255,255,255,.09);--g-bd:rgba(255,255,255,.16);--g-hi:rgba(255,255,255,.14);--g-line:rgba(255,255,255,.18);--g-sh:0 10px 34px rgba(0,0,0,.45);--g-sheet:rgba(16,30,37,.95);--g-solid:rgba(16,30,37,.96);--mut:#B6C8CF;--line:rgba(255,255,255,.2);--card:rgba(255,255,255,.1);--greet:rgba(76,197,207,.92)}}
+:root[data-theme="dark"]{--g-fall:linear-gradient(155deg,#0a181e,#16262c 55%,#241d19);--g-wash:rgba(6,14,18,.5);--g-bg:rgba(14,26,32,.66);--g-in:rgba(255,255,255,.09);--g-bd:rgba(255,255,255,.16);--g-hi:rgba(255,255,255,.14);--g-line:rgba(255,255,255,.18);--g-sh:0 10px 34px rgba(0,0,0,.45);--g-sheet:rgba(16,30,37,.95);--g-solid:rgba(16,30,37,.96);--mut:#B6C8CF;--line:rgba(255,255,255,.2);--card:rgba(255,255,255,.1);--greet:rgba(76,197,207,.92)}
+body{background:var(--g-fall) fixed;background-color:var(--bg)}
+header,footer,.card,section>h2{background:var(--g-bg);border:1px solid var(--g-bd);box-shadow:var(--g-sh),inset 0 1px 0 var(--g-hi);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+header{margin:16px 0 0;padding:20px 20px 18px;border-radius:26px}
+footer{padding:16px 20px;border-radius:22px;color:var(--mut)}
+.card{border-radius:22px}
+.now{border-left:6px solid var(--acc)}
+.greet{background:var(--greet);border-color:rgba(255,255,255,.38)}
+.stop.here{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc),var(--g-sh)}
+section>h2{display:inline-block;margin:0 0 12px;padding:4px 18px 0;border-radius:999px}
+.live,.when,.pt,.mem li,.chip{background:var(--g-in);border-color:var(--g-line)}
+.live{border-radius:16px}
+.chips button,.seg button,.btn.alt{background:var(--g-in);border-color:var(--g-line)}
+.tabs button{background:var(--g-bg);border-color:var(--g-bd);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tabs button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc)}
+.dayhead .stag{color:var(--onacc)}
+.dayhead .stag.done{color:var(--mut)}
+.dayinfo{margin-bottom:12px}
+.dayinfo .dayhead{margin-bottom:6px}
+.btn{border-radius:14px}
+.tabs button{border-radius:14px}
+select,.frm input{background:var(--g-in);border-color:var(--g-line);border-radius:12px}
+.banner{border-radius:16px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#lmap{border-radius:14px}
+.leaflet-popup-content-wrapper{border-radius:14px}
+.rec,.feed li{border-top-color:var(--g-line)}
+div[role="dialog"][aria-label^="Unlock"]{background:var(--g-sheet)!important;border:1px solid var(--g-bd)!important;border-radius:24px!important;-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header,footer,.card,section>h2{background:var(--g-solid)}}
+@media (prefers-reduced-transparency:reduce){header,footer,.card,section>h2{background:var(--g-solid);-webkit-backdrop-filter:none;backdrop-filter:none}#bgA,#bgB{display:none}}
+</style>
 <footer>
   <p>Alerts show on this page for friends who have it open. Phone push alerts and live GPS are not available here, so the position comes from check-ins and the plan's dates (Mountain time).</p>
   <p>Hours, prices and closures were read from the sources below on Dec 15, 2026 and can change. Items marked general are common knowledge, not checked. Confirm before you go.</p>
   <ul id="srcs"></ul>
+  <p id="bgcredit" class="note"></p>
 </footer>
 
 <div id="toasts" style="position:fixed;left:16px;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;z-index:9" role="status" aria-live="polite"></div>
@@ -582,10 +623,10 @@ function stopTag(i,E){if(E.pre)return i===0?"Up next":"";
  if(i<E.i)return "Done";if(i===E.i)return i===S.length-1?"Home":"Here now";return i===E.i+1?"Up next":"";}
 function renderDay(){var el=$("day"),D=DAYS[day],E=eff(),hereI=E.pre?-1:E.mv?E.i+1:E.i,td=todayD();el.textContent="";
  var wxd=wxDay(day);
- el.append(h("div",{class:"dayhead"},h("strong",{text:D.w+", Dec "+day}),day===td?h("span",{class:"stag",text:"Today"}):null,h("span",{text:wxd?wxTemp(wxd):D.hi+"°C / "+D.lo+"°C ("+f(D.hi)+"° / "+f(D.lo)+"°F)"}),h("span",{text:"Night: "+D.night})));
- if(wxd&&wxd.fl.length)el.append(h("p",{class:"wxl"},wxd.fl.map(function(x){return h("span",{class:"wxbad",text:x.t});})));
- el.append(h("p",{class:"note",text:wxd?"Live forecast from Open-Meteo, updated "+fmtT(WX.at)+" MT. It can change, so check again before you leave.":"The live forecast is not available for this day, so these are the plan's estimates."}));
- if(D.x)el.append(h("p",{class:"note",text:D.x}));
+ var di=h("div",{class:"card dayinfo"});di.append(h("div",{class:"dayhead"},h("strong",{text:D.w+", Dec "+day}),day===td?h("span",{class:"stag",text:"Today"}):null,h("span",{text:wxd?wxTemp(wxd):D.hi+"°C / "+D.lo+"°C ("+f(D.hi)+"° / "+f(D.lo)+"°F)"}),h("span",{text:"Night: "+D.night})));
+ if(wxd&&wxd.fl.length)di.append(h("p",{class:"wxl"},wxd.fl.map(function(x){return h("span",{class:"wxbad",text:x.t});})));
+ di.append(h("p",{class:"note",text:wxd?"Live forecast from Open-Meteo, updated "+fmtT(WX.at)+" MT. It can change, so check again before you leave.":"The live forecast is not available for this day, so these are the plan's estimates."}));
+ if(D.x)di.append(h("p",{class:"note",text:D.x}));el.append(di);
  el.append(h("p",{},h("a",{class:"btn alt",href:dayRoute(day),target:"_blank",rel:"noopener noreferrer"},"Open this day's route in Google Maps")));
  var rs=REM.filter(function(r){return +new Intl.DateTimeFormat("en-CA",{timeZone:TZ,day:"numeric"}).format(r.at)===day;});
  if(rs.length){var ul=h("ul",{class:"alerts","aria-label":"Alerts scheduled for this day"});rs.forEach(function(r){ul.append(h("li",{text:new Date(r.at).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})+" · "+r.t}));});el.append(ul);}
@@ -888,6 +929,43 @@ function wxNotify(){if(!db||!live||!canWrite||!myId||!members[myId]||seen===null
   if(wxPosting[id]||feed.some(function(e){return e.id===id;}))return;wxPosting[id]=1;
   Promise.resolve(db.doc("feed/"+id).set({type:"weather",text:wxText(it).slice(0,240),by:"wx",at:Date.now(),stop:it.i,day:it.d})).catch(function(){delete wxPosting[id];});});}
 
+/* ===== background photo: where the plan puts us, from Wikipedia and Wikimedia Commons (no key) ===== */
+var BGT={wic:"Wichita, Kansas",abq:"Albuquerque, New Mexico",bal:"File:Mass Ascension.jpg",tram:"Sandia Peak Tramway",ski:"Sandia Peak Ski Area",ws:"File:White Sands National Park, New Mexico, USA10.jpg",carl:"Carlsbad Caverns National Park",cav:"Carlsbad Caverns National Park",sf:"Santa Fe Plaza",band:"Bandelier National Monument",meow:"House of Eternal Return",luz:"Santa Fe, New Mexico",gorge:"Rio Grande Gorge Bridge"};
+var BGS={"3B":"Albuquerque Biological Park"};
+var BG={m:{},want:"",shown:"",flip:0,tries:0,bad:{}};
+function bgIdx(E){var k;if(E.pre)return 1;if(E.ret){for(k=0;k<S.length;k++)if(S[k].l==="sf")return k;}return E.mv?Math.min(E.i+1,S.length-1):E.i;}
+function bgTitle(i){return BGS[S[i].r]||BGT[S[i].l]||null;}
+function bgTitles(){var o={};S.forEach(function(s,i){var t=bgTitle(i);if(t)o[t]=1;});return Object.keys(o);}
+function bgW(){return window.innerWidth>900?1920:1280;}
+function bgUrl(ts){return "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize="+bgW()+"&titles="+encodeURIComponent(ts.join("|"));}
+function bgParse(j,ts){var q=j&&j.query,al={},by={},out={};if(!q||!q.pages)return out;
+ (q.normalized||[]).forEach(function(x){al[x.from]=x.to;});(q.redirects||[]).forEach(function(x){al[x.from]=x.to;});
+ q.pages.forEach(function(p){by[p.title]=p;});
+ ts.forEach(function(t){var n=al[t]||t;n=al[n]||n;var p=by[n]||by[t];
+  if(!p||!p.thumbnail||!p.pageimage||!/^https:\/\/upload\.wikimedia\.org\//.test(p.thumbnail.source))return;
+  if(/\.(svg|gif)$/i.test(p.pageimage)||p.thumbnail.width<700)return;
+  out[t]={u:p.thumbnail.source,f:p.pageimage};});
+ return out;}
+function bgCache(){try{var c=JSON.parse(localStorage.getItem("nm_bg")||"null");if(c&&c.m&&c.w===bgW()&&Date.now()-c.at<2592e5)BG.m=c.m;}catch(e){}}
+function bgHave(){return bgTitles().every(function(t){return BG.m[t];});}
+async function bgFetch(){var ts=bgTitles();
+ try{var r=await fetch(bgUrl(ts));if(!r.ok)throw new Error("bg "+r.status);var m=bgParse(await r.json(),ts);
+  if(!Object.keys(m).length)throw new Error("bg empty");
+  BG.m=m;try{localStorage.setItem("nm_bg",JSON.stringify({at:Date.now(),w:bgW(),m:m}));}catch(e){}bgApply();}
+ catch(e){try{if(window.console)console.warn("background photos unavailable",e);}catch(x){}
+  if(++BG.tries<3)setTimeout(bgFetch,3e5*BG.tries);}}
+function bgNight(){var hr=0;try{hr=Number(new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour:"numeric",hour12:false}).format(new Date()))%24;}catch(e){}
+ document.body.classList.toggle("night",hr<7||hr>=17);}
+function bgCredit(t,e){var p=$("bgcredit");if(!p)return;p.textContent="";
+ p.append("Background photo: ",h("a",{href:"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(e.f),target:"_blank",rel:"noopener noreferrer",text:t.replace(/^File:/,"").replace(/\.\w+$/,"")})," from Wikimedia Commons. It changes with the stop on the plan.");}
+function bgApply(){bgNight();var i=bgIdx(eff()),t=bgTitle(i),e=t&&BG.m[t];if(!e||BG.want===e.u||BG.bad[e.u])return;BG.want=e.u;
+ var im=new Image();
+ im.onload=function(){if(BG.want!==e.u)return;var a=$("bgA"),b=$("bgB"),nx=BG.flip?a:b,pv=BG.flip?b:a;
+  nx.style.backgroundImage='url("'+e.u+'")';nx.classList.add("on");pv.classList.remove("on");BG.flip^=1;BG.shown=e.u;bgCredit(t,e);};
+ im.onerror=function(){BG.bad[e.u]=1;if(BG.want===e.u)BG.want="";};
+ im.src=e.u;}
+function bgInit(){if(navigator.connection&&navigator.connection.saveData)return;bgCache();bgApply();if(!bgHave())bgFetch();setInterval(bgApply,6e4);}
+
 /* greeting */
 var GN=["the road","Albuquerque","Balloon Fiesta Park","River of Lights","the Sandia Peak Tramway","an indoor day in Albuquerque","White Sands","Carlsbad","Carlsbad Caverns","Canyon Road in Santa Fe","skiing at Sandia Peak","Bandelier","Meow Wolf","La Luz de las Noches","the Rio Grande Gorge Bridge","home"];
 function listGN(a){var x=a.map(function(k){return GN[k];});return x.length<2?x.join(""):x.slice(0,-1).join(", ")+" and "+x[x.length-1];}
@@ -1035,7 +1113,7 @@ async function removePhoto(p){confirmDel=null;if(working)return;working=true;
  catch(e){say("Could not remove that file. Only the person who added it can.");}
  working=false;renderPhotos();}
 
-function renderAll(){renderStats();renderGreet();renderNow();renderNear();renderDay();renderMap();renderMembers();renderPost();renderFeed();renderPhotos();renderBanners();wxNotify();}
+function renderAll(){renderStats();renderGreet();renderNow();renderNear();renderDay();renderMap();renderMembers();renderPost();renderFeed();renderPhotos();renderBanners();wxNotify();bgApply();}
 async function resolveNames(){if(!user||!user.profiles)return;var ids={};Object.keys(members).forEach(function(i){ids[i]=1;});feed.forEach(function(e){if(e.by&&e.by!=="wx")ids[e.by]=1;});photos.forEach(function(p){if(p.by)ids[p.by]=1;});albums.forEach(function(a){if(a.by)ids[a.by]=1;});if(st&&st.by)ids[st.by]=1;
  var list=Object.keys(ids);if(!list.length)return;try{var ps=await user.profiles(list);list.forEach(function(i){var n=ps&&ps[i]&&ps[i].name;if(n)names[i]=n;});renderAll();}catch(e){}}
 
@@ -1047,7 +1125,7 @@ async function resolveNames(){if(!user||!user.profiles)return;var ids={};Object.
  pday=day;$("pick").addEventListener("change",onPick);if(SB)$("pick").setAttribute("accept","image/*,video/*,.heic,.heif,.mov,.m4v,.3gp,.mp4,.webm");$("lbx").addEventListener("click",lbClose);$("lb").addEventListener("click",function(e){if(e.target===$("lb"))lbClose();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("lb").hidden)lbClose();});
  names.wx="Weather";wxCache();renderTabs();renderAll();setInterval(renderBanners,30000);
  window.addEventListener("nm-name",welcome);welcome();
- wxLoad();setInterval(wxLoad,18e5);document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-WX.at>12e5)wxLoad();});
+ wxLoad();setInterval(wxLoad,18e5);bgInit();document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-WX.at>12e5)wxLoad();});
  /* the page keeps up with the clock: new day, new leg, new miles, new greeting */
  var lastSig="";function sig(){var E=eff(),ph=phase();return[E.i,E.mv,milesNow(E),ph.p,ph.d||0,daysToGo(),new Date().getHours(),E.src,E.ret?E.ret.fr>=1:0].join("|");}
  lastSig=sig();
